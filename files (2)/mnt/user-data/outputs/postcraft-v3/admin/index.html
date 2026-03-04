@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostCraft Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07080d; --s1:#0e0f17; --s2:#151620; --s3:#1d1e2e;
+    --border:#252538; --accent:#7b74ff; --green:#22c55e; --yellow:#eab308;
+    --red:#ef4444; --blue:#3b82f6; --purple:#a855f7;
+    --text:#dde0f0; --muted:#5a5c80; --mono:'DM Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex}
+
+  /* ── LOGIN ── */
+  #loginWrap{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999}
+  .login-box{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:36px;width:340px}
+  .login-logo{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;text-align:center;margin-bottom:24px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .login-logo .badge{background:var(--red);color:white;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:1px}
+  .lfield{margin-bottom:12px}
+  .lfield label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+  .lfield input{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+  .lfield input:focus{border-color:var(--accent)}
+  .lfield input::placeholder{color:var(--muted)}
+  .login-btn{width:100%;background:var(--accent);border:none;color:white;padding:11px;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;margin-top:4px;transition:opacity .2s}
+  .login-btn:hover{opacity:.88}
+  .login-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:7px;padding:8px 11px;font-size:12px;color:#fca5a5;margin-bottom:10px;display:none}
+  .login-err.show{display:block}
+
+  /* ── LAYOUT ── */
+  #adminWrap{display:none;width:100%}
+  #adminWrap.show{display:flex;min-height:100vh}
+  .sidebar{width:220px;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 12px;flex-shrink:0;position:sticky;top:0;height:100vh}
+  .a-logo{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;padding:0 6px 20px;display:flex;align-items:center;gap:8px}
+  .a-badge{background:var(--red);color:white;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:.5px}
+  .nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--muted);transition:all .15s;text-decoration:none;border:none;background:none;width:100%;text-align:left;font-family:'DM Sans',sans-serif}
+  .nav-item:hover{background:var(--s3);color:var(--text)}
+  .nav-item.active{background:rgba(123,116,255,.12);color:var(--accent);font-weight:500}
+  .nav-icon{font-size:15px;width:20px;text-align:center}
+  .sidebar-bottom{margin-top:auto;border-top:1px solid var(--border);padding-top:12px}
+  .a-user{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--s2)}
+  .a-avatar{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+  .a-uname{font-size:12px;font-weight:500}
+  .a-role{font-size:10px;color:var(--muted)}
+  .logout-btn{margin-top:8px;width:100%;background:none;border:1px solid var(--border);color:var(--muted);padding:7px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .15s}
+  .logout-btn:hover{border-color:var(--red);color:var(--red)}
+
+  /* ── CONTENT ── */
+  .content{flex:1;overflow-y:auto;padding:28px 32px}
+  .page{display:none}
+  .page.active{display:block}
+  .page-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:4px}
+  .page-sub{color:var(--muted);font-size:13px;margin-bottom:24px}
+
+  /* ── STAT CARDS ── */
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+  .stat-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:18px 20px}
+  .stat-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+  .stat-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800}
+  .stat-val.green{color:var(--green)}
+  .stat-val.yellow{color:var(--yellow)}
+  .stat-val.blue{color:var(--blue)}
+  .stat-val.purple{color:var(--purple)}
+  .stat-meta{font-size:11px;color:var(--muted);margin-top:4px}
+
+  /* ── TABLES ── */
+  .card{background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px}
+  .card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700}
+  .card-actions{display:flex;gap:8px}
+  table{width:100%;border-collapse:collapse}
+  thead tr{background:var(--s2)}
+  th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  td{padding:12px 16px;border-top:1px solid var(--border);font-size:13px;vertical-align:middle}
+  tr:hover td{background:rgba(255,255,255,.018)}
+  .empty-row td{text-align:center;color:var(--muted);padding:28px}
+
+  /* ── BADGES ── */
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.3px}
+  .badge.active{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+  .badge.suspended{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+  .badge.pending{background:rgba(234,179,8,.12);color:var(--yellow);border:1px solid rgba(234,179,8,.25)}
+  .badge.admin{background:rgba(168,85,247,.12);color:var(--purple);border:1px solid rgba(168,85,247,.25)}
+  .badge.user{background:rgba(59,130,246,.12);color:var(--blue);border:1px solid rgba(59,130,246,.25)}
+  .badge.free{background:var(--s3);color:var(--muted);border:1px solid var(--border)}
+  .badge.pro{background:rgba(123,116,255,.12);color:var(--accent);border:1px solid rgba(123,116,255,.3)}
+  .badge.enterprise{background:rgba(234,179,8,.12);color:var(--yellow);border:1px solid rgba(234,179,8,.3)}
+
+  /* ── BUTTONS ── */
+  .btn{padding:7px 13px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;border:none;display:inline-flex;align-items:center;gap:5px}
+  .btn-primary{background:var(--accent);color:white}
+  .btn-primary:hover{opacity:.88}
+  .btn-green{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+  .btn-green:hover{background:rgba(34,197,94,.22)}
+  .btn-red{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+  .btn-red:hover{background:rgba(239,68,68,.2)}
+  .btn-yellow{background:rgba(234,179,8,.1);color:var(--yellow);border:1px solid rgba(234,179,8,.25)}
+  .btn-yellow:hover{background:rgba(234,179,8,.2)}
+  .btn-ghost{background:var(--s2);color:var(--muted);border:1px solid var(--border)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--text)}
+  .btn-sm{padding:5px 10px;font-size:11px;border-radius:6px}
+
+  /* ── SEARCH / FILTER ── */
+  .toolbar{display:flex;gap:10px;align-items:center;padding:14px 20px;background:var(--s2);border-bottom:1px solid var(--border)}
+  .search-inp{background:var(--s3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s;width:240px}
+  .search-inp:focus{border-color:var(--accent)}
+  .filter-sel{background:var(--s3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;cursor:pointer}
+  .filter-sel:focus{border-color:var(--accent)}
+
+  /* ── MODAL ── */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:800;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(4px)}
+  .overlay.show{opacity:1;pointer-events:all}
+  .modal{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:24px;width:90%;max-width:420px;animation:pop .2s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+  .modal h3{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:6px}
+  .modal p{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.6}
+  .mfield{margin-bottom:12px}
+  .mfield label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+  .mfield input,.mfield select{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;transition:border-color .2s}
+  .mfield input:focus,.mfield select:focus{border-color:var(--accent)}
+  .modal-acts{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+
+  /* ── ACTIVITY ── */
+  .activity-list{padding:8px 0}
+  .activity-row{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--border)}
+  .activity-row:last-child{border-bottom:none}
+  .act-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+  .act-icon.publish{background:rgba(34,197,94,.12);color:var(--green)}
+  .act-icon.generate{background:rgba(123,116,255,.12);color:var(--accent)}
+  .act-icon.ai{background:rgba(168,85,247,.12);color:var(--purple)}
+  .act-detail{flex:1;min-width:0}
+  .act-action{font-size:12px;font-weight:500}
+  .act-user{font-size:11px;color:var(--muted)}
+  .act-time{font-size:11px;color:var(--muted);font-family:var(--mono)}
+
+  /* ── TOAST ── */
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--s2);border:1px solid var(--border);border-radius:9px;padding:10px 15px;font-size:12px;transform:translateY(60px);opacity:0;transition:all .3s;z-index:1000}
+  .toast.show{transform:translateY(0);opacity:1}
+  .toast.ok{border-color:var(--green)}
+  .toast.err{border-color:var(--red)}
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:900px){
+    .stat-grid{grid-template-columns:1fr 1fr}
+    .sidebar{width:60px;padding:16px 8px}
+    .nav-item span{display:none}
+    .a-logo span,.a-uname,.a-role,.a-badge,.logout-btn{display:none}
+    .content{padding:20px 16px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ LOGIN ══════════════════ -->
+<div id="loginWrap">
+  <div class="login-box">
+    <div class="login-logo">✦ PostCraft <span class="badge">ADMIN</span></div>
+    <div id="loginErr" class="login-err"></div>
+    <div class="lfield"><label>Email</label><input id="a-email" type="email" placeholder="admin@example.com" onkeydown="if(event.key==='Enter')adminLogin()"></div>
+    <div class="lfield"><label>Password</label><input id="a-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')adminLogin()"></div>
+    <button class="login-btn" id="loginBtn" onclick="adminLogin()">Sign In as Admin</button>
+  </div>
+</div>
+
+<!-- ══════════════════ ADMIN APP ══════════════════ -->
+<div id="adminWrap">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="a-logo">✦ <span>PostCraft</span> <span class="a-badge">ADMIN</span></div>
+    <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">📊</span><span>Dashboard</span></button>
+    <button class="nav-item" onclick="showPage('users',this)"><span class="nav-icon">👥</span><span>Users</span></button>
+    <button class="nav-item" onclick="showPage('activity',this)"><span class="nav-icon">📋</span><span>Activity</span></button>
+    <div class="sidebar-bottom">
+      <div class="a-user">
+        <div class="a-avatar" id="aAvatar">A</div>
+        <div><div class="a-uname" id="aName">—</div><div class="a-role">Administrator</div></div>
+      </div>
+      <button class="logout-btn" onclick="adminLogout()">Sign Out</button>
+    </div>
+  </nav>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ── DASHBOARD PAGE ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Overview of PostCraft AI usage and users.</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-val blue" id="stat-total">—</div><div class="stat-meta">All registered accounts</div></div>
+        <div class="stat-card"><div class="stat-label">Active Users</div><div class="stat-val green" id="stat-active">—</div><div class="stat-meta">With active status</div></div>
+        <div class="stat-card"><div class="stat-label">Posts Published</div><div class="stat-val purple" id="stat-posts">—</div><div class="stat-meta">All time</div></div>
+        <div class="stat-card"><div class="stat-label">AI Generations</div><div class="stat-val yellow" id="stat-ai">—</div><div class="stat-meta">Images + Videos + Text</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Recent Activity</div><button class="btn btn-ghost btn-sm" onclick="loadStats()">↻ Refresh</button></div>
+        <div class="activity-list" id="activityList"><div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- ── USERS PAGE ── -->
+    <div class="page" id="page-users">
+      <div class="page-title">User Management</div>
+      <div class="page-sub">Control who has access, manage plans and roles.</div>
+      <div class="card">
+        <div class="toolbar">
+          <input class="search-inp" id="userSearch" placeholder="🔍  Search by name or email…" oninput="filterUsers()">
+          <select class="filter-sel" id="statusFilter" onchange="filterUsers()">
+            <option value="">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="pending">Pending</option>
+          </select>
+          <select class="filter-sel" id="planFilter" onchange="filterUsers()">
+            <option value="">All Plans</option>
+            <option value="free">Free</option>
+            <option value="pro">Pro</option>
+            <option value="enterprise">Enterprise</option>
+          </select>
+          <div style="margin-left:auto">
+            <button class="btn btn-primary" onclick="openCreateUser()">＋ Add User</button>
+          </div>
+        </div>
+        <table id="usersTable">
+          <thead><tr>
+            <th>User</th><th>Role</th><th>Plan</th><th>Status</th><th>Joined</th><th>Last Login</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="usersTbody"><tr class="empty-row"><td colspan="7">Loading users…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── ACTIVITY PAGE ── -->
+    <div class="page" id="page-activity">
+      <div class="page-title">Activity Log</div>
+      <div class="page-sub">Recent actions across all users.</div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">All Activity</div><button class="btn btn-ghost btn-sm" onclick="loadActivity()">↻ Refresh</button></div>
+        <table>
+          <thead><tr><th>User</th><th>Action</th><th>Detail</th><th>Time</th></tr></thead>
+          <tbody id="activityTbody"><tr class="empty-row"><td colspan="4">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CREATE USER MODAL ══ -->
+<div class="overlay" id="ov-create">
+  <div class="modal">
+    <h3>Add New User</h3>
+    <p>Create an account and set their initial access level.</p>
+    <div class="mfield"><label>Name</label><input id="c-name" type="text" placeholder="Full name"></div>
+    <div class="mfield"><label>Email</label><input id="c-email" type="email" placeholder="user@example.com"></div>
+    <div class="mfield"><label>Password</label><input id="c-pass" type="password" placeholder="Min. 6 characters"></div>
+    <div class="mfield"><label>Role</label>
+      <select id="c-role"><option value="user">User</option><option value="admin">Admin</option></select>
+    </div>
+    <div class="mfield"><label>Plan</label>
+      <select id="c-plan"><option value="free">Free</option><option value="pro">Pro</option><option value="enterprise">Enterprise</option></select>
+    </div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost" onclick="closeModal('ov-create')">Cancel</button>
+      <button class="btn btn-primary" onclick="createUser()">Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDIT USER MODAL ══ -->
+<div class="overlay" id="ov-edit">
+  <div class="modal">
+    <h3>Edit User</h3>
+    <p id="edit-sub">Updating user details.</p>
+    <input type="hidden" id="e-id">
+    <div class="mfield"><label>Name</label><input id="e-name" type="text"></div>
+    <div class="mfield"><label>Status</label>
+      <select id="e-status">
+        <option value="active">✅ Active</option>
+        <option value="suspended">🚫 Suspended</option>
+        <option value="pending">⏳ Pending</option>
+      </select>
+    </div>
+    <div class="mfield"><label>Plan</label>
+      <select id="e-plan">
+        <option value="free">Free</option>
+        <option value="pro">Pro</option>
+        <option value="enterprise">Enterprise</option>
+      </select>
+    </div>
+    <div class="mfield"><label>Role</label>
+      <select id="e-role">
+        <option value="user">User</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div class="modal-acts">
+      <button class="btn btn-ghost" onclick="closeModal('ov-edit')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEditUser()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONFIRM DELETE MODAL ══ -->
+<div class="overlay" id="ov-delete">
+  <div class="modal">
+    <h3>Delete User</h3>
+    <p id="del-msg">This action is permanent and cannot be undone.</p>
+    <input type="hidden" id="del-id">
+    <div class="modal-acts">
+      <button class="btn btn-ghost" onclick="closeModal('ov-delete')">Cancel</button>
+      <button class="btn btn-red" onclick="confirmDelete()">🗑 Delete Permanently</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:5000';
+let adminToken = localStorage.getItem('pc_admin_token');
+let adminUser = null;
+let allUsers = [];
+
+// ── BOOT ──────────────────────────────────────────────────────────────────
+window.onload = async () => {
+  if (adminToken) {
+    try {
+      const me = await apiFetch('/auth/me');
+      if (me.role !== 'admin') throw new Error('Not admin');
+      adminUser = me;
+      showAdmin();
+    } catch { showLoginScreen(); }
+  } else { showLoginScreen(); }
+};
+
+function showLoginScreen() {
+  document.getElementById('loginWrap').style.display = 'flex';
+  document.getElementById('adminWrap').classList.remove('show');
+}
+
+function showAdmin() {
+  document.getElementById('loginWrap').style.display = 'none';
+  document.getElementById('adminWrap').classList.add('show');
+  document.getElementById('aAvatar').textContent = adminUser.name.charAt(0).toUpperCase();
+  document.getElementById('aName').textContent = adminUser.name;
+  loadStats();
+  loadUsers();
+}
+
+async function adminLogin() {
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('loginErr');
+  err.classList.remove('show');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  try {
+    const r = await fetch(`${API}/auth/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email: document.getElementById('a-email').value, password: document.getElementById('a-pass').value }) });
+    const d = await r.json();
+    if (d.error) { err.textContent = d.error; err.classList.add('show'); return; }
+    if (d.user.role !== 'admin') { err.textContent = 'Access denied — admin account required.'; err.classList.add('show'); return; }
+    adminToken = d.token;
+    localStorage.setItem('pc_admin_token', adminToken);
+    adminUser = d.user;
+    showAdmin();
+  } catch(e) { err.textContent = 'Server error — is the server running on port 5000?'; err.classList.add('show'); }
+  finally { btn.disabled = false; btn.textContent = 'Sign In as Admin'; }
+}
+
+function adminLogout() {
+  localStorage.removeItem('pc_admin_token');
+  adminToken = null; adminUser = null;
+  showLoginScreen();
+}
+
+async function apiFetch(path, opts={}) {
+  const r = await fetch(API+path, { ...opts, headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${adminToken}`, ...(opts.headers||{}) } });
+  if (r.status===401) { adminLogout(); throw new Error('Session expired'); }
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  btn.classList.add('active');
+  if (name==='users') loadUsers();
+  if (name==='activity') loadActivity();
+  if (name==='dashboard') loadStats();
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const d = await apiFetch('/admin/stats');
+    document.getElementById('stat-total').textContent = d.totalUsers;
+    document.getElementById('stat-active').textContent = d.activeUsers;
+    // Count from usage
+    const posts = d.usage.filter(u=>u.action==='publish').reduce((a,u)=>a+u.count,0);
+    const gens = d.usage.filter(u=>['generate_image','generate_video','ai_generate'].includes(u.action)).reduce((a,u)=>a+u.count,0);
+    document.getElementById('stat-posts').textContent = posts;
+    document.getElementById('stat-ai').textContent = gens;
+    renderActivity(d.recentActivity, 'activityList', true);
+  } catch(e) { toast('❌ '+e.message,'err'); }
+}
+
+function renderActivity(items, containerId, compact=false) {
+  const el = document.getElementById(containerId);
+  if (!items?.length) { el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">No activity yet.</div>'; return; }
+  const iconMap = { publish:'publish', generate_image:'generate', generate_video:'generate', ai_generate:'ai' };
+  const labelMap = { publish:'Published post', generate_image:'Generated image', generate_video:'Generated video', ai_generate:'AI text generation' };
+  el.innerHTML = items.map(a => `
+    <div class="activity-row">
+      <div class="act-icon ${iconMap[a.action]||'ai'}">${a.action==='publish'?'📤':a.action.includes('video')?'🎬':'✦'}</div>
+      <div class="act-detail">
+        <div class="act-action">${labelMap[a.action]||a.action}</div>
+        <div class="act-user">${a.name||''} &lt;${a.email||''}&gt;</div>
+      </div>
+      <div class="act-time">${timeAgo(a.created_at)}</div>
+    </div>`).join('');
+}
+
+// ── USERS ─────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  try {
+    allUsers = await apiFetch('/admin/users');
+    renderUsers(allUsers);
+  } catch(e) { toast('❌ '+e.message,'err'); }
+}
+
+function filterUsers() {
+  const q = document.getElementById('userSearch').value.toLowerCase();
+  const s = document.getElementById('statusFilter').value;
+  const p = document.getElementById('planFilter').value;
+  const filtered = allUsers.filter(u =>
+    (!q || u.email.toLowerCase().includes(q) || u.name.toLowerCase().includes(q)) &&
+    (!s || u.status===s) &&
+    (!p || u.plan===p)
+  );
+  renderUsers(filtered);
+}
+
+function renderUsers(users) {
+  const tb = document.getElementById('usersTbody');
+  if (!users.length) { tb.innerHTML='<tr class="empty-row"><td colspan="7">No users found.</td></tr>'; return; }
+  tb.innerHTML = users.map(u => `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:9px">
+          <div style="width:28px;height:28px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${u.name.charAt(0).toUpperCase()}</div>
+          <div>
+            <div style="font-size:13px;font-weight:500">${esc(u.name)}</div>
+            <div style="font-size:11px;color:var(--muted);font-family:var(--mono)">${esc(u.email)}</div>
+          </div>
+        </div>
+      </td>
+      <td><span class="badge ${u.role}">${u.role}</span></td>
+      <td><span class="badge ${u.plan}">${u.plan}</span></td>
+      <td><span class="badge ${u.status}">${u.status}</span></td>
+      <td style="font-size:12px;color:var(--muted);font-family:var(--mono)">${fmtDate(u.created_at)}</td>
+      <td style="font-size:12px;color:var(--muted);font-family:var(--mono)">${u.last_login ? timeAgo(u.last_login) : 'Never'}</td>
+      <td>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="openEdit('${u.id}')">✏️ Edit</button>
+          ${u.status==='active'
+            ? `<button class="btn btn-yellow btn-sm" onclick="suspendUser('${u.id}')">🚫 Suspend</button>`
+            : `<button class="btn btn-green btn-sm" onclick="activateUser('${u.id}')">✅ Activate</button>`}
+          <button class="btn btn-red btn-sm" onclick="openDelete('${u.id}','${esc(u.name)}')">🗑</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+// ── USER ACTIONS ──────────────────────────────────────────────────────────
+function openCreateUser() { document.getElementById('ov-create').classList.add('show'); }
+
+async function createUser() {
+  const payload = { name:document.getElementById('c-name').value, email:document.getElementById('c-email').value, password:document.getElementById('c-pass').value, role:document.getElementById('c-role').value, plan:document.getElementById('c-plan').value };
+  if (!payload.name||!payload.email||!payload.password) { toast('⚠️ Fill all fields','err'); return; }
+  try {
+    await apiFetch('/admin/users',{method:'POST',body:JSON.stringify(payload)});
+    closeModal('ov-create'); toast('✅ User created','ok'); loadUsers();
+    document.getElementById('c-name').value=''; document.getElementById('c-email').value=''; document.getElementById('c-pass').value='';
+  } catch(e) { toast('❌ '+e.message,'err'); }
+}
+
+function openEdit(id) {
+  const u = allUsers.find(x=>x.id===id); if(!u) return;
+  document.getElementById('e-id').value=u.id;
+  document.getElementById('e-name').value=u.name;
+  document.getElementById('e-status').value=u.status;
+  document.getElementById('e-plan').value=u.plan;
+  document.getElementById('e-role').value=u.role;
+  document.getElementById('edit-sub').textContent=`Editing ${u.name} (${u.email})`;
+  document.getElementById('ov-edit').classList.add('show');
+}
+
+async function saveEditUser() {
+  const id = document.getElementById('e-id').value;
+  const payload = { name:document.getElementById('e-name').value, status:document.getElementById('e-status').value, plan:document.getElementById('e-plan').value, role:document.getElementById('e-role').value };
+  try {
+    await apiFetch(`/admin/users/${id}`,{method:'PATCH',body:JSON.stringify(payload)});
+    closeModal('ov-edit'); toast('✅ User updated','ok'); loadUsers();
+  } catch(e) { toast('❌ '+e.message,'err'); }
+}
+
+async function suspendUser(id) {
+  try { await apiFetch(`/admin/users/${id}/suspend`,{method:'POST'}); toast('🚫 User suspended','ok'); loadUsers(); }
+  catch(e) { toast('❌ '+e.message,'err'); }
+}
+
+async function activateUser(id) {
+  try { await apiFetch(`/admin/users/${id}/activate`,{method:'POST'}); toast('✅ User activated','ok'); loadUsers(); }
+  catch(e) { toast('❌ '+e.message,'err'); }
+}
+
+function openDelete(id, name) {
+  document.getElementById('del-id').value=id;
+  document.getElementById('del-msg').textContent=`Delete "${name}"? This removes all their data permanently.`;
+  document.getElementById('ov-delete').classList.add('show');
+}
+
+async function confirmDelete() {
+  const id = document.getElementById('del-id').value;
+  try { await apiFetch(`/admin/users/${id}`,{method:'DELETE'}); closeModal('ov-delete'); toast('🗑 User deleted','ok'); loadUsers(); }
+  catch(e) { toast('❌ '+e.message,'err'); }
+}
+
+// ── ACTIVITY PAGE ─────────────────────────────────────────────────────────
+async function loadActivity() {
+  try {
+    const d = await apiFetch('/admin/stats');
+    const tb = document.getElementById('activityTbody');
+    if (!d.recentActivity?.length) { tb.innerHTML='<tr class="empty-row"><td colspan="4">No activity yet.</td></tr>'; return; }
+    const labelMap = { publish:'Published post', generate_image:'Generated image', generate_video:'Generated video', ai_generate:'AI generation' };
+    tb.innerHTML = d.recentActivity.map(a=>`
+      <tr>
+        <td><span style="font-weight:500">${esc(a.name)}</span><br><span style="font-size:11px;color:var(--muted);font-family:var(--mono)">${esc(a.email)}</span></td>
+        <td><span style="font-size:12px">${labelMap[a.action]||a.action}</span></td>
+        <td style="font-size:12px;color:var(--muted)">${a.detail||'—'}</td>
+        <td style="font-size:11px;color:var(--muted);font-family:var(--mono)">${timeAgo(a.created_at)}</td>
+      </tr>`).join('');
+  } catch(e) { toast('❌ '+e.message,'err'); }
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function esc(s='') { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtDate(ts) { if(!ts)return '—'; return new Date(ts*1000).toLocaleDateString(); }
+function timeAgo(ts) {
+  if(!ts)return '—'; const d=(Date.now()-ts*1000)/1000;
+  if(d<60)return 'just now'; if(d<3600)return Math.floor(d/60)+'m ago';
+  if(d<86400)return Math.floor(d/3600)+'h ago'; return Math.floor(d/86400)+'d ago';
+}
+function toast(msg,type='') {
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.className=`toast ${type} show`; setTimeout(()=>t.classList.remove('show'),4000);
+}
+</script>
+</body>
+</html>

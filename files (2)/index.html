@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostCraft AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0a0f; --surface:#13131a; --surface2:#1c1c28; --surface3:#242436;
+    --border:#2a2a3d; --accent:#6c63ff; --accent2:#ff6b9d; --accent3:#00d4aa;
+    --text:#e8e8f0; --muted:#7070a0; --glow:rgba(108,99,255,0.15);
+    --warn:#f59e0b; --danger:#ef4444;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;height:100vh;overflow:hidden}
+
+  /* ── AUTH SCREEN ── */
+  #authScreen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:0}
+  .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:36px;width:100%;max-width:400px;animation:fadeUp .35s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .auth-logo{display:flex;align-items:center;gap:10px;margin-bottom:26px;justify-content:center}
+  .auth-logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .auth-logo span{font-family:'Syne',sans-serif;font-size:20px;font-weight:800}
+  .auth-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;text-align:center;margin-bottom:6px}
+  .auth-sub{color:var(--muted);font-size:13px;text-align:center;margin-bottom:26px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:5px}
+  .field input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+  .field input:focus{border-color:var(--accent)}
+  .field input::placeholder{color:var(--muted)}
+  .auth-btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;padding:12px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;margin-top:4px}
+  .auth-btn:hover{opacity:.88}
+  .auth-btn:disabled{opacity:.5;cursor:not-allowed}
+  .auth-toggle{text-align:center;font-size:13px;color:var(--muted);margin-top:16px}
+  .auth-toggle a{color:var(--accent);cursor:pointer;text-decoration:none}
+  .auth-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:9px 12px;font-size:12px;color:#fca5a5;margin-bottom:12px;display:none}
+  .auth-err.show{display:block}
+
+  /* ── APP LAYOUT ── */
+  #app{display:none;height:100vh;flex-direction:row}
+  #app.show{display:flex}
+
+  /* ── SIDEBAR ── */
+  .sidebar{width:285px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;gap:4px;flex-shrink:0;overflow-y:auto}
+  .sidebar::-webkit-scrollbar{width:3px}
+  .sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+  .logo{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;padding:4px 6px 12px;display:flex;align-items:center;gap:9px}
+  .logo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .user-pill{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .u-avatar{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+  .u-name{font-size:12px;font-weight:600;line-height:1.3}
+  .u-plan{font-size:10px;color:var(--muted)}
+  .u-logout{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:4px 7px;border-radius:6px;transition:all .15s}
+  .u-logout:hover{background:rgba(239,68,68,.1);color:#fca5a5}
+  .new-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;padding:10px 14px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:7px;transition:opacity .2s;margin-bottom:4px}
+  .new-btn:hover{opacity:.88}
+  .slabel{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);padding:6px 6px 2px}
+  .platform-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 11px;display:flex;align-items:flex-start;gap:8px}
+  .insta-icon{width:24px;height:24px;background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px}
+  .plat-checks{display:flex;flex-direction:column;gap:5px;flex:1}
+  .plat-checks label{font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer}
+  .sdot{width:7px;height:7px;border-radius:50%;box-shadow:0 0 6px currentColor;animation:pulse 2s infinite;margin-left:auto;margin-top:4px}
+  .sdot.ok{color:var(--accent3);background:var(--accent3)}
+  .sdot.warn{color:var(--warn);background:var(--warn)}
+  .sdot.bad{color:var(--danger);background:var(--danger)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .media-toggle{display:flex;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:4px}
+  .mtbtn{flex:1;padding:7px 4px;border:none;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;cursor:pointer;color:var(--muted);background:transparent;transition:all .15s}
+  .mtbtn.active{background:var(--accent);color:white}
+  .style-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .sbtn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 5px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:10px;color:var(--muted);text-align:center;transition:all .15s}
+  .sbtn:hover{border-color:var(--accent);color:var(--text)}
+  .sbtn.active{border-color:var(--accent);color:var(--accent);background:rgba(108,99,255,.1)}
+  .semoji{font-size:14px;display:block;margin-bottom:2px}
+  .sched-row{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:border-color .2s}
+  .sched-row:hover{border-color:var(--accent)}
+  .pill{width:30px;height:17px;background:var(--border);border-radius:9px;position:relative;transition:background .2s;flex-shrink:0}
+  .pill.on{background:var(--accent)}
+  .pill::after{content:'';position:absolute;width:11px;height:11px;background:white;border-radius:50%;top:3px;left:3px;transition:left .2s}
+  .pill.on::after{left:16px}
+  .sched-body{display:none;flex-direction:column;gap:5px}
+  .sched-body.show{display:flex}
+  .dt-inp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 9px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;transition:border-color .2s;color-scheme:dark}
+  .dt-inp:focus{border-color:var(--accent)}
+  .countdown{font-size:11px;color:var(--accent);text-align:center;padding:5px 8px;background:rgba(108,99,255,.08);border-radius:6px;display:none}
+  .countdown.show{display:block}
+  .tok-banner{border-radius:9px;padding:9px 11px;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;transition:all .2s}
+  .tok-banner.good{background:rgba(0,212,170,.08);border:1px solid rgba(0,212,170,.3)}
+  .tok-banner.warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3)}
+  .tok-banner.bad{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3)}
+  .tok-banner.missing{background:var(--surface2);border:1px solid var(--border)}
+  .config-sec{margin-top:auto;border-top:1px solid var(--border);padding-top:10px}
+  .key-rows{margin-bottom:8px}
+  .key-row{display:flex;align-items:center;gap:5px;margin-bottom:4px}
+  .key-label{font-size:10px;color:var(--muted);width:75px;flex-shrink:0}
+  .key-val{font-size:10px;font-weight:600}
+  .key-val.set{color:var(--accent3)}
+  .key-val.unset{color:var(--danger)}
+  .btn-row{display:flex;gap:5px}
+  .btn-sm{flex:1;padding:8px 6px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;cursor:pointer;transition:all .2s;border:1px solid var(--border);background:var(--surface2);color:var(--muted)}
+  .btn-sm:hover{border-color:var(--accent);color:var(--accent)}
+  .btn-sm.accent{background:rgba(108,99,255,.12);border-color:rgba(108,99,255,.4);color:var(--accent)}
+  .btn-sm.accent:hover{background:rgba(108,99,255,.22)}
+
+  /* ── MAIN ── */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .topbar{padding:12px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface)}
+  .topbar-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--muted)}
+  .topbar-right{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  .chat-area{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+  .chat-area::-webkit-scrollbar{width:4px}
+  .chat-area::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  .welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;gap:12px;animation:fadeUp .4s}
+  .w-icon{width:60px;height:60px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 0 40px var(--glow)}
+  .welcome h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--text),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .welcome p{color:var(--muted);font-size:13px;max-width:340px;line-height:1.65}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
+  .chip{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 13px;font-size:12px;cursor:pointer;transition:all .15s;color:var(--muted)}
+  .chip:hover{border-color:var(--accent);color:var(--text);background:rgba(108,99,255,.08)}
+  .msg{display:flex;gap:8px;animation:fadeUp .2s ease;max-width:800px}
+  .msg.user{flex-direction:row-reverse;align-self:flex-end}
+  .msg.ai{align-self:flex-start}
+  .av{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px}
+  .av.ai{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .av.user{background:var(--surface2);border:1px solid var(--border)}
+  .bub{padding:10px 13px;border-radius:13px;font-size:13px;line-height:1.7;max-width:560px;border:1px solid var(--border)}
+  .bub.user{background:#1e1e35;border-top-right-radius:3px}
+  .bub.ai{background:#161622;border-top-left-radius:3px}
+  .pcard{background:var(--surface2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:8px;max-width:320px}
+  .pcard-hdr{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600}
+  .media-preview{width:100%;aspect-ratio:1;background:var(--surface);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .media-preview img,.media-preview video{width:100%;height:100%;object-fit:cover}
+  .media-badge{position:absolute;top:7px;right:7px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:2px 6px;font-size:9px;font-weight:700;color:var(--accent);letter-spacing:.5px}
+  .iloading{display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--muted);font-size:11px}
+  .spin{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .pcap{padding:9px 10px;font-size:11px;line-height:1.6;white-space:pre-wrap;max-height:90px;overflow-y:auto;color:var(--text)}
+  .pcard-btns{display:flex;gap:5px;padding:8px 10px;border-top:1px solid var(--border)}
+  .pbtn{padding:7px 11px;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;cursor:pointer;border:none;transition:all .15s;display:flex;align-items:center;gap:4px}
+  .pbtn-approve{background:linear-gradient(135deg,var(--accent3),#00a882);color:white;flex:1;justify-content:center}
+  .pbtn-approve:disabled{opacity:.4;cursor:not-allowed}
+  .pbtn-tweak{background:var(--surface);border:1px solid var(--border);color:var(--muted)}
+  .pbtn-tweak:hover{border-color:var(--accent);color:var(--accent)}
+  .typing{display:flex;gap:4px;align-items:center}
+  .typing span{width:6px;height:6px;background:var(--muted);border-radius:50%;animation:bop 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+  .input-area{padding:11px 24px 16px;border-top:1px solid var(--border)}
+  .input-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;display:flex;align-items:flex-end;gap:8px;padding:8px 11px;transition:border-color .2s,box-shadow .2s}
+  .input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+  #msgInput{flex:1;background:none;border:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;resize:none;outline:none;max-height:100px;line-height:1.6}
+  #msgInput::placeholder{color:var(--muted)}
+  .send-btn{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:7px;cursor:pointer;color:white;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .2s}
+  .send-btn:disabled{opacity:.4;cursor:not-allowed}
+  .hint{font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
+
+  /* ── TOAST ── */
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 15px;font-size:12px;display:flex;align-items:center;gap:7px;transform:translateY(65px);opacity:0;transition:all .3s;z-index:1000;max-width:300px}
+  .toast.show{transform:translateY(0);opacity:1}
+  .toast.success{border-color:var(--accent3)}
+  .toast.error{border-color:var(--accent2)}
+  .toast.warn{border-color:var(--warn)}
+
+  /* ── OVERLAYS ── */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:500;opacity:0;pointer-events:none;transition:opacity .22s;backdrop-filter:blur(4px)}
+  .overlay.show{opacity:1;pointer-events:all}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;max-width:420px;width:90%;animation:fadeUp .22s;max-height:90vh;overflow-y:auto}
+  .modal::-webkit-scrollbar{width:3px}
+  .modal::-webkit-scrollbar-thumb{background:var(--border)}
+  .modal h2{font-family:'Syne',sans-serif;font-size:18px;margin-bottom:6px;text-align:center}
+  .modal>p{color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:16px;text-align:center}
+  .modal-acts{display:flex;gap:7px;margin-top:16px}
+  .m-cancel{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:9px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px}
+  .m-ok{flex:1;background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);border:none;color:white;padding:10px;border-radius:9px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;transition:opacity .2s}
+  .m-ok:disabled{opacity:.5;cursor:not-allowed}
+  .m-ok.purple{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .m-ok.green{background:linear-gradient(135deg,var(--accent3),#00a882)}
+  .flabel{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+  .fgroup{margin-bottom:10px}
+  .cinp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;margin-bottom:0;outline:none;transition:border-color .2s}
+  .cinp::placeholder{color:var(--muted)}
+  .cinp:focus{border-color:var(--accent)}
+  .csel{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;transition:border-color .2s;cursor:pointer}
+  .csel:focus{border-color:var(--accent)}
+  .sec-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--border)}
+  .sec-title:first-of-type{border-top:none;padding-top:0;margin-top:0}
+  .inp-wrap{position:relative;margin-bottom:7px}
+  .inp-wrap .cinp{padding-right:66px}
+  .inp-tag{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;pointer-events:none}
+  .inp-tag.set{background:rgba(0,212,170,.15);color:var(--accent3)}
+  .inp-tag.unset{background:rgba(239,68,68,.1);color:var(--danger)}
+  .save-btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;padding:12px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;margin-top:14px;transition:opacity .2s}
+  .save-btn:hover{opacity:.88}
+  .provider-card{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .prov-btn{padding:8px 13px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+  .prov-btn:hover{border-color:var(--accent);color:var(--text)}
+  .prov-btn.active{border-color:var(--accent);background:rgba(108,99,255,.12);color:var(--accent);font-weight:600}
+  .tip-box{background:var(--surface2);border-radius:7px;padding:9px 11px;font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:12px}
+  .tok-status-bar{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:12px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .tok-status-bar.good{border-color:var(--accent3)}
+  .tok-status-bar.bad{border-color:var(--accent2)}
+  .ebadge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(0,212,170,.15);color:var(--accent3)}
+  .ebadge.bad{background:rgba(255,107,157,.15);color:var(--accent2)}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════ AUTH SCREEN ══════════════════════════ -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">✦</div>
+      <span>PostCraft AI</span>
+    </div>
+    <div id="authErr" class="auth-err"></div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-sub">Sign in to your account</div>
+      <div class="field"><label>Email</label><input id="l-email" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="••••••••"></div>
+      <button class="auth-btn" id="loginBtn" onclick="doLogin()">Sign In</button>
+      <div class="auth-toggle">No account? <a onclick="showRegister()">Create one →</a></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" style="display:none">
+      <div class="auth-title">Create account</div>
+      <div class="auth-sub">Start creating social content with AI</div>
+      <div class="field"><label>Name</label><input id="r-name" type="text" placeholder="Your name"></div>
+      <div class="field"><label>Email</label><input id="r-email" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="r-pass" type="password" placeholder="Min. 6 characters"></div>
+      <button class="auth-btn" id="regBtn" onclick="doRegister()">Create Account</button>
+      <div class="auth-toggle">Already have an account? <a onclick="showLogin()">Sign in →</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ MAIN APP ══════════════════════════ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-icon">✦</div>PostCraft AI</div>
+
+    <div class="user-pill">
+      <div class="u-avatar" id="uAvatar">?</div>
+      <div>
+        <div class="u-name" id="uName">—</div>
+        <div class="u-plan" id="uPlan">free</div>
+      </div>
+      <button class="u-logout" onclick="logout()" title="Sign out">⎋ Out</button>
+    </div>
+
+    <button class="new-btn" onclick="newChat()">✦ New Post</button>
+
+    <div class="slabel">Platform</div>
+    <div class="platform-box">
+      <div class="insta-icon">📸</div>
+      <div class="plat-checks">
+        <label><input type="checkbox" value="instagram" checked> Instagram</label>
+        <label><input type="checkbox" value="linkedin"> LinkedIn</label>
+        <label><input type="checkbox" value="twitter"> Twitter (X)</label>
+      </div>
+      <div class="sdot ok" id="platformDot"></div>
+    </div>
+
+    <div class="slabel">Media Type</div>
+    <div class="media-toggle">
+      <button class="mtbtn active" onclick="setMediaType('image',this)">🖼️ Image</button>
+      <button class="mtbtn" onclick="setMediaType('video',this)">🎬 Video</button>
+    </div>
+
+    <div class="slabel">Style</div>
+    <div class="style-grid">
+      <div class="sbtn active" onclick="setStyle(this,'photorealistic, professional photography, high detail')"><span class="semoji">📷</span>Realistic</div>
+      <div class="sbtn" onclick="setStyle(this,'cartoon illustration, vibrant, fun, digital art')"><span class="semoji">🎨</span>Cartoon</div>
+      <div class="sbtn" onclick="setStyle(this,'minimalist, clean, flat design, elegant')"><span class="semoji">◻️</span>Minimal</div>
+      <div class="sbtn" onclick="setStyle(this,'cinematic, moody lighting, film grain, dark')"><span class="semoji">🎬</span>Cinematic</div>
+      <div class="sbtn" onclick="setStyle(this,'watercolor painting, soft, artistic, dreamy')"><span class="semoji">🖌️</span>Watercolor</div>
+      <div class="sbtn" onclick="setStyle(this,'3D render, studio lighting, glossy, product shot')"><span class="semoji">💎</span>3D Render</div>
+    </div>
+
+    <div class="slabel">Schedule</div>
+    <div class="sched-row" onclick="toggleSched()">
+      <div style="font-size:12px;font-weight:500">📅 Schedule post</div>
+      <div class="pill" id="schedPill"></div>
+    </div>
+    <div class="sched-body" id="schedBody">
+      <input class="dt-inp" type="datetime-local" id="schedTime" oninput="updateCd()">
+      <div class="countdown" id="cdBar"></div>
+    </div>
+
+    <div class="slabel">Instagram Token</div>
+    <div class="tok-banner missing" id="tokBanner" onclick="openTokenModal()">
+      <div>
+        <div style="font-weight:600;font-size:12px" id="tokTxt">Loading…</div>
+        <div style="color:var(--muted);font-size:10px;margin-top:1px">Click to manage</div>
+      </div>
+      <div style="font-weight:700;font-size:13px" id="tokDays">—</div>
+    </div>
+
+    <div class="config-sec">
+      <div class="slabel" style="padding-top:0">API Keys</div>
+      <div class="key-rows" id="keyRows"></div>
+      <div class="btn-row">
+        <button class="btn-sm accent" onclick="openSettings()">⚙️ Settings</button>
+        <button class="btn-sm" onclick="openTokenModal()">🔑 Token</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title">Social Media Agent</div>
+      <div class="topbar-right">
+        <div class="sdot ok" id="aiDot"></div>
+        <span id="aiStatus">—</span>
+        <div style="width:1px;height:14px;background:var(--border);margin:0 4px"></div>
+        <span id="llmBadge" style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;background:rgba(108,99,255,.12);color:var(--accent)">—</span>
+      </div>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+      <div class="welcome" id="welcome">
+        <div class="w-icon">✦</div>
+        <h1>Create. Refine. Publish.</h1>
+        <p>Describe your post idea — I'll write the caption and generate AI visuals for your socials.</p>
+        <div class="chips">
+          <div class="chip" onclick="useChip(this)">🌿 Promote an eco-friendly product</div>
+          <div class="chip" onclick="useChip(this)">🎉 Announce a flash sale</div>
+          <div class="chip" onclick="useChip(this)">✨ Share a motivational quote</div>
+          <div class="chip" onclick="useChip(this)">🍕 Showcase a new dish</div>
+          <div class="chip" onclick="useChip(this)">🎬 Create a product Reel</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrap">
+        <textarea id="msgInput" placeholder="Describe your post idea…" rows="1" onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="send()">➤</button>
+      </div>
+      <div class="hint">Enter to send · Shift+Enter for new line</div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ SETTINGS MODAL ══ -->
+<div class="overlay" id="ov-settings">
+  <div class="modal" style="max-width:480px">
+    <div style="font-size:32px;text-align:center;margin-bottom:8px">⚙️</div>
+    <h2>Settings</h2>
+    <p>Keys are saved to the server — set once, never re-enter.</p>
+
+    <!-- LLM PROVIDER -->
+    <div class="sec-title">🤖 AI Language Model</div>
+    <div class="fgroup">
+      <div class="flabel">Choose Provider</div>
+      <div class="provider-card" id="providerCards"></div>
+    </div>
+    <div class="fgroup">
+      <div class="flabel">Model</div>
+      <select class="csel" id="s-model"></select>
+    </div>
+    <div class="fgroup">
+      <div class="flabel" id="s-key-label">API Key</div>
+      <div class="inp-wrap"><input class="cinp" id="s-llm-key" type="password" placeholder="Paste your API key"><span class="inp-tag unset" id="tag-llm-key">UNSET</span></div>
+    </div>
+    <div class="tip-box" id="s-provider-tip">Select a provider above to see instructions.</div>
+
+    <!-- IMAGE / VIDEO -->
+    <div class="sec-title">🖼️ Image & Video Generation</div>
+    <div class="flabel">fal.ai API Key</div>
+    <div class="inp-wrap" style="margin-bottom:0"><input class="cinp" id="s-fal" type="password" placeholder="Key: fal-…"><span class="inp-tag unset" id="tag-fal">UNSET</span></div>
+
+    <!-- INSTAGRAM -->
+    <div class="sec-title">📸 Instagram</div>
+    <div class="flabel">Account ID</div>
+    <div class="inp-wrap"><input class="cinp" id="s-acct" type="text" placeholder="17841400…"><span class="inp-tag unset" id="tag-acct">UNSET</span></div>
+    <div class="flabel">Meta App ID</div>
+    <div class="inp-wrap"><input class="cinp" id="s-appid" type="text" placeholder="App ID"><span class="inp-tag unset" id="tag-appid">UNSET</span></div>
+    <div class="flabel">Meta App Secret</div>
+    <div class="inp-wrap"><input class="cinp" id="s-appsec" type="password" placeholder="App Secret"><span class="inp-tag unset" id="tag-appsec">UNSET</span></div>
+
+    <!-- LINKEDIN -->
+    <div class="sec-title">💼 LinkedIn</div>
+    <div class="flabel">Access Token</div>
+    <div class="inp-wrap"><input class="cinp" id="s-linkedin" type="password" placeholder="AQ…"><span class="inp-tag unset" id="tag-linkedin">UNSET</span></div>
+    <div class="flabel">Author URN</div>
+    <div class="inp-wrap"><input class="cinp" id="s-liurn" type="text" placeholder="urn:li:person:…"><span class="inp-tag unset" id="tag-liurn">UNSET</span></div>
+
+    <!-- TWITTER -->
+    <div class="sec-title">🐦 Twitter (X)</div>
+    <div class="flabel">Bearer Token</div>
+    <div class="inp-wrap" style="margin-bottom:0"><input class="cinp" id="s-twitter" type="password" placeholder="AAAA…"><span class="inp-tag unset" id="tag-twitter">UNSET</span></div>
+
+    <button class="save-btn" onclick="saveSettings()">💾 Save All to Server</button>
+    <div class="modal-acts"><button class="m-cancel" onclick="closeOv('ov-settings')">Close</button></div>
+  </div>
+</div>
+
+<!-- ══ TOKEN MODAL ══ -->
+<div class="overlay" id="ov-token">
+  <div class="modal">
+    <div style="font-size:32px;text-align:center;margin-bottom:8px">🔑</div>
+    <h2>60-Day Token Manager</h2>
+    <p>Exchange your short-lived token. App credentials saved for auto-renewal on day 50.</p>
+    <div class="tok-status-bar" id="tokModalBar"><span id="tokModalTxt">Checking…</span><span class="ebadge" id="tokModalBadge">–</span></div>
+    <div class="fgroup"><div class="flabel">Short-Lived Access Token</div><input class="cinp" id="tm-tok" type="password" placeholder="Paste short-lived token"></div>
+    <div class="fgroup"><div class="flabel">Meta App ID</div><input class="cinp" id="tm-aid" type="text" placeholder="App ID"></div>
+    <div class="fgroup"><div class="flabel">Meta App Secret</div><input class="cinp" id="tm-sec" type="password" placeholder="App Secret"></div>
+    <div class="tip-box">📍 Find at <strong>developers.facebook.com</strong> → Your App → Settings → Basic</div>
+    <div class="modal-acts">
+      <button class="m-cancel" onclick="closeOv('ov-token')">Cancel</button>
+      <button class="m-ok purple" id="exBtn" onclick="doExchange()">🔄 Exchange</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONFIRM POST MODAL ══ -->
+<div class="overlay" id="ov-confirm">
+  <div class="modal">
+    <div style="font-size:34px;text-align:center;margin-bottom:8px" id="c-icon">📸</div>
+    <h2 id="c-title">Post Now?</h2>
+    <p id="c-desc">This will publish your post to selected platforms.</p>
+    <div class="modal-acts">
+      <button class="m-cancel" onclick="closeOv('ov-confirm')">Cancel</button>
+      <button class="m-ok green" id="c-btn" onclick="doPost()">🚀 Post Now</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:5000';
+
+// ── State ──────────────────────────────────────────────────────────────────
+let token = localStorage.getItem('pc_token');
+let currentUser = null;
+let cfgState = {};
+let providers = [];
+let selectedProvider = 'groq';
+let mediaType = 'image';
+let imgStyle = 'photorealistic, professional photography, high detail';
+let schedOn = false, cdTimer = null;
+let chatHistory = [], postData = null, busy = false;
+
+// ── BOOT ───────────────────────────────────────────────────────────────────
+window.onload = async () => {
+  const d = new Date(Date.now()+3600000); d.setSeconds(0);
+  document.getElementById('schedTime').value = d.toISOString().slice(0,16);
+
+  providers = await fetch(`${API}/ai/providers`).then(r=>r.json()).catch(()=>[]);
+  buildProviderCards();
+
+  if (token) {
+    try {
+      const me = await authFetch('/auth/me');
+      currentUser = me;
+      showApp();
+    } catch { showAuth(); }
+  } else { showAuth(); }
+};
+
+// ── AUTH ───────────────────────────────────────────────────────────────────
+function showAuth() {
+  document.getElementById('authScreen').style.display = 'flex';
+  document.getElementById('app').classList.remove('show');
+}
+function showApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  renderUserPill();
+  loadConfig();
+  loadTokenStatus();
+}
+function showLogin() {
+  document.getElementById('loginForm').style.display = '';
+  document.getElementById('registerForm').style.display = 'none';
+  setAuthErr('');
+}
+function showRegister() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('registerForm').style.display = '';
+  setAuthErr('');
+}
+function setAuthErr(msg) {
+  const el = document.getElementById('authErr');
+  el.textContent = msg; el.classList.toggle('show', !!msg);
+}
+
+async function doLogin() {
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  try {
+    const r = await fetch(`${API}/auth/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email: document.getElementById('l-email').value, password: document.getElementById('l-pass').value }) });
+    const d = await r.json();
+    if (d.error) { setAuthErr(d.error); return; }
+    token = d.token; localStorage.setItem('pc_token', token);
+    currentUser = d.user; showApp();
+  } catch(e) { setAuthErr('Server error — is the server running?'); }
+  finally { btn.disabled = false; btn.textContent = 'Sign In'; }
+}
+
+async function doRegister() {
+  const btn = document.getElementById('regBtn');
+  btn.disabled = true; btn.textContent = 'Creating…';
+  try {
+    const r = await fetch(`${API}/auth/register`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: document.getElementById('r-name').value, email: document.getElementById('r-email').value, password: document.getElementById('r-pass').value }) });
+    const d = await r.json();
+    if (d.error) { setAuthErr(d.error); return; }
+    token = d.token; localStorage.setItem('pc_token', token);
+    currentUser = d.user; showApp();
+  } catch(e) { setAuthErr('Server error — is the server running?'); }
+  finally { btn.disabled = false; btn.textContent = 'Create Account'; }
+}
+
+function logout() {
+  localStorage.removeItem('pc_token');
+  token = null; currentUser = null;
+  chatHistory = []; postData = null;
+  showAuth();
+}
+
+function renderUserPill() {
+  if (!currentUser) return;
+  document.getElementById('uAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  document.getElementById('uName').textContent = currentUser.name;
+  document.getElementById('uPlan').textContent = currentUser.plan + (currentUser.role === 'admin' ? ' · admin' : '');
+}
+
+// ── Authenticated fetch ───────────────────────────────────────────────────
+async function authFetch(path, opts = {}) {
+  const res = await fetch(API + path, { ...opts, headers: { 'Content-Type':'application/json', 'Authorization': `Bearer ${token}`, ...(opts.headers||{}) } });
+  if (res.status === 401) { logout(); throw new Error('Session expired'); }
+  const d = await res.json();
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+
+// ── Config ─────────────────────────────────────────────────────────────────
+async function loadConfig() {
+  try {
+    cfgState = await authFetch('/config');
+    renderKeyRows();
+    updateSettingsTags();
+    updateAiStatus();
+    updateLlmBadge();
+    // Set provider from saved config
+    if (cfgState['LLM_PROVIDER']?.value) {
+      selectedProvider = cfgState['LLM_PROVIDER'].value;
+      buildProviderCards();
+      updateModelSelect();
+    }
+  } catch(e) { console.warn('loadConfig:', e.message); }
+}
+
+function renderKeyRows() {
+  const keys = [['LLM_PROVIDER','LLM'],['FAL_API_KEY','fal.ai'],['INSTAGRAM_USER_TOKEN','Insta Token'],['INSTAGRAM_ACCOUNT_ID','Account ID']];
+  document.getElementById('keyRows').innerHTML = keys.map(([k,l]) => {
+    const s = cfgState[k];
+    const isSet = s?.set;
+    const val = s?.value || (isSet ? s?.preview : '');
+    return `<div class="key-row"><span class="key-label">${l}</span><span class="key-val ${isSet?'set':'unset'}">${isSet ? (val||'✓ Set') : '✗ Missing'}</span></div>`;
+  }).join('');
+}
+
+function updateAiStatus() {
+  const provider = cfgState['LLM_PROVIDER']?.value || 'groq';
+  const keyMap = { groq:'GROQ_API_KEY', openai:'OPENAI_API_KEY', anthropic:'ANTHROPIC_API_KEY', mistral:'MISTRAL_API_KEY', openrouter:'OPENROUTER_API_KEY' };
+  const hasKey = cfgState[keyMap[provider]]?.set;
+  const dot = document.getElementById('aiDot');
+  const txt = document.getElementById('aiStatus');
+  dot.className = hasKey ? 'sdot ok' : 'sdot bad';
+  txt.textContent = hasKey ? 'AI Ready' : 'Key missing';
+}
+
+function updateLlmBadge() {
+  const provider = cfgState['LLM_PROVIDER']?.value || '—';
+  const model = cfgState['LLM_MODEL']?.value || '';
+  const p = providers.find(x=>x.id===provider);
+  const pName = p?.name || provider;
+  document.getElementById('llmBadge').textContent = model ? `${pName} · ${model.split('/').pop()}` : pName;
+}
+
+function updateSettingsTags() {
+  const map = {
+    'FAL_API_KEY':'tag-fal','INSTAGRAM_ACCOUNT_ID':'tag-acct','META_APP_ID':'tag-appid',
+    'META_APP_SECRET':'tag-appsec','LINKEDIN_ACCESS_TOKEN':'tag-linkedin',
+    'LINKEDIN_AUTHOR_URN':'tag-liurn','TWITTER_BEARER_TOKEN':'tag-twitter',
+  };
+  for (const [key, tagId] of Object.entries(map)) {
+    const el = document.getElementById(tagId); if (!el) continue;
+    const isSet = cfgState[key]?.set;
+    el.textContent = isSet ? 'SET ✓' : 'UNSET'; el.className = `inp-tag ${isSet?'set':'unset'}`;
+  }
+  // LLM key tag
+  const provConf = providers.find(p=>p.id===selectedProvider);
+  if (provConf) {
+    const isSet = cfgState[provConf.keyConfig]?.set;
+    const tag = document.getElementById('tag-llm-key');
+    if (tag) { tag.textContent = isSet ? 'SET ✓' : 'UNSET'; tag.className = `inp-tag ${isSet?'set':'unset'}`; }
+  }
+}
+
+async function saveSettings() {
+  const provConf = providers.find(p=>p.id===selectedProvider);
+  const fields = {
+    LLM_PROVIDER: selectedProvider,
+    LLM_MODEL: document.getElementById('s-model').value,
+    FAL_API_KEY: document.getElementById('s-fal').value.trim(),
+    INSTAGRAM_ACCOUNT_ID: document.getElementById('s-acct').value.trim(),
+    META_APP_ID: document.getElementById('s-appid').value.trim(),
+    META_APP_SECRET: document.getElementById('s-appsec').value.trim(),
+    LINKEDIN_ACCESS_TOKEN: document.getElementById('s-linkedin').value.trim(),
+    LINKEDIN_AUTHOR_URN: document.getElementById('s-liurn').value.trim(),
+    TWITTER_BEARER_TOKEN: document.getElementById('s-twitter').value.trim(),
+  };
+  const llmKey = document.getElementById('s-llm-key').value.trim();
+  if (provConf && llmKey) fields[provConf.keyConfig] = llmKey;
+  // Remove empty
+  const toSave = Object.fromEntries(Object.entries(fields).filter(([,v])=>v.length>0));
+  if (!Object.keys(toSave).length) { showToast('⚠️ Nothing to save','warn'); return; }
+  try {
+    await authFetch('/config', { method:'POST', body: JSON.stringify(toSave) });
+    showToast('✅ Settings saved!','success');
+    await loadConfig();
+  } catch(e) { showToast('❌ '+e.message,'error'); }
+}
+
+function openSettings() {
+  // Reflect current config into modal
+  if (cfgState['LLM_PROVIDER']?.value) {
+    selectedProvider = cfgState['LLM_PROVIDER'].value;
+    buildProviderCards();
+    updateModelSelect();
+  }
+  document.getElementById('ov-settings').classList.add('show');
+}
+
+// ── Provider Cards ─────────────────────────────────────────────────────────
+const PROVIDER_ICONS = { groq:'⚡', openai:'🟢', anthropic:'🟣', mistral:'🌊', openrouter:'🔀' };
+const PROVIDER_TIPS = {
+  groq: '⚡ <strong>Groq</strong> — Get your key at <strong>console.groq.com</strong>. Fast inference, free tier available.',
+  openai: '🟢 <strong>OpenAI</strong> — Get your key at <strong>platform.openai.com/api-keys</strong>.',
+  anthropic: '🟣 <strong>Anthropic</strong> — Get your key at <strong>console.anthropic.com</strong>.',
+  mistral: '🌊 <strong>Mistral</strong> — Get your key at <strong>console.mistral.ai</strong>.',
+  openrouter: '🔀 <strong>OpenRouter</strong> — Access many models from one key at <strong>openrouter.ai/keys</strong>.',
+};
+
+function buildProviderCards() {
+  const container = document.getElementById('providerCards');
+  if (!container || !providers.length) return;
+  container.innerHTML = providers.map(p => `
+    <button class="prov-btn ${p.id===selectedProvider?'active':''}" onclick="selectProvider('${p.id}')">
+      ${PROVIDER_ICONS[p.id]||'🤖'} ${p.name}
+    </button>`).join('');
+  updateModelSelect();
+  updateProviderTip();
+  updateSettingsTags();
+}
+
+function selectProvider(id) {
+  selectedProvider = id;
+  buildProviderCards();
+}
+
+function updateModelSelect() {
+  const p = providers.find(x=>x.id===selectedProvider);
+  if (!p) return;
+  const sel = document.getElementById('s-model');
+  const savedModel = cfgState['LLM_MODEL']?.value;
+  sel.innerHTML = p.models.map(m=>`<option value="${m.id}" ${m.id===savedModel?'selected':''}>${m.label}</option>`).join('');
+  document.getElementById('s-key-label').textContent = `${p.name} API Key`;
+  document.getElementById('s-llm-key').placeholder = `Paste your ${p.name} API key`;
+  updateProviderTip();
+}
+
+function updateProviderTip() {
+  const tip = document.getElementById('s-provider-tip');
+  if (tip) tip.innerHTML = PROVIDER_TIPS[selectedProvider] || 'Select a provider to see instructions.';
+}
+
+// ── Token ──────────────────────────────────────────────────────────────────
+async function loadTokenStatus() {
+  try {
+    const s = await authFetch('/token/status');
+    renderTokenBanner(s);
+  } catch { renderTokenBanner({status:'missing'}); }
+}
+
+function renderTokenBanner(s) {
+  const b = document.getElementById('tokBanner');
+  const t = document.getElementById('tokTxt');
+  const d = document.getElementById('tokDays');
+  const dot = document.getElementById('platformDot');
+  if (s.status === 'valid') { b.className='tok-banner good'; t.textContent='✅ Token active — auto-renews day 50'; d.textContent=`${s.daysLeft}d`; d.style.color='var(--accent3)'; dot.className='sdot ok'; }
+  else if (s.status === 'expiring_soon') { b.className='tok-banner warn'; t.textContent='⚠️ Expiring soon'; d.textContent=`${s.daysLeft}d`; d.style.color='var(--warn)'; dot.className='sdot warn'; }
+  else if (s.status === 'expired') { b.className='tok-banner bad'; t.textContent='❌ Token expired'; d.textContent='!'; d.style.color='var(--danger)'; dot.className='sdot bad'; }
+  else { b.className='tok-banner missing'; t.textContent='🔑 No token — click to set up'; d.textContent='—'; d.style.color=''; }
+}
+
+async function openTokenModal() {
+  document.getElementById('ov-token').classList.add('show');
+  try {
+    const s = await authFetch('/token/status');
+    const bar = document.getElementById('tokModalBar');
+    const txt = document.getElementById('tokModalTxt');
+    const badge = document.getElementById('tokModalBadge');
+    if (s.status==='valid') { bar.className='tok-status-bar good'; txt.textContent='✅ Active'; badge.textContent=`${s.daysLeft}d`; badge.className='ebadge'; }
+    else if (s.status==='expired') { bar.className='tok-status-bar bad'; txt.textContent='❌ Expired'; badge.textContent='Expired'; badge.className='ebadge bad'; }
+    else { bar.className='tok-status-bar'; txt.textContent='No token saved'; badge.textContent='–'; badge.className='ebadge bad'; }
+  } catch {}
+}
+
+async function doExchange() {
+  const tok = document.getElementById('tm-tok').value.trim();
+  const aid = document.getElementById('tm-aid').value.trim();
+  const sec = document.getElementById('tm-sec').value.trim();
+  if (!tok||!aid||!sec) { showToast('⚠️ Fill all three fields','error'); return; }
+  const btn = document.getElementById('exBtn');
+  btn.textContent='⏳…'; btn.disabled=true;
+  try {
+    const d = await authFetch('/token/exchange', { method:'POST', body: JSON.stringify({shortToken:tok,appId:aid,appSecret:sec}) });
+    closeOv('ov-token');
+    showToast(`✅ Token valid for ${d.daysLeft} days! Auto-renews on day 50.`,'success');
+    addMsg('ai',`🔑 Token upgraded! Valid for **${d.daysLeft} days**. Auto-renewal on day 50 — nothing to do.`);
+    loadTokenStatus();
+  } catch(e) { showToast('❌ '+e.message,'error'); }
+  finally { btn.textContent='🔄 Exchange'; btn.disabled=false; }
+}
+
+// ── Media type / style ─────────────────────────────────────────────────────
+function setMediaType(t,el) { mediaType=t; document.querySelectorAll('.mtbtn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); }
+function setStyle(el,s) { imgStyle=s; document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); }
+
+// ── Schedule ───────────────────────────────────────────────────────────────
+function toggleSched() { schedOn=!schedOn; document.getElementById('schedPill').classList.toggle('on',schedOn); document.getElementById('schedBody').classList.toggle('show',schedOn); if(schedOn)startCd();else stopCd(); }
+function startCd(){stopCd();cdTimer=setInterval(updateCd,1000);updateCd();}
+function stopCd(){clearInterval(cdTimer);document.getElementById('cdBar').classList.remove('show');}
+function updateCd(){const v=document.getElementById('schedTime').value,bar=document.getElementById('cdBar');if(!v)return;const d=new Date(v)-Date.now();if(d<=0){bar.textContent='⚠️ Pick a future time';bar.classList.add('show');return;}const h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000),s=Math.floor((d%60000)/1000);bar.textContent=`⏱ Posts in ${h>0?h+'h ':''}${m}m ${s}s`;bar.classList.add('show');}
+
+// ── Overlays ───────────────────────────────────────────────────────────────
+function closeOv(id){document.getElementById(id).classList.remove('show');}
+
+// ── Chat ───────────────────────────────────────────────────────────────────
+function useChip(el){const i=document.getElementById('msgInput');i.value=el.innerText.replace(/^\S+\s/,'');i.focus();resize(i);}
+function resize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,105)+'px';}
+function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
+function newChat(){chatHistory=[];postData=null;document.getElementById('chatArea').innerHTML=`<div class="welcome" id="welcome"><div class="w-icon">✦</div><h1>Create. Refine. Publish.</h1><p>Describe your post idea — I'll write the caption and generate AI visuals for your socials.</p><div class="chips"><div class="chip" onclick="useChip(this)">🌿 Eco-friendly product</div><div class="chip" onclick="useChip(this)">🎉 Flash sale</div><div class="chip" onclick="useChip(this)">✨ Motivational quote</div><div class="chip" onclick="useChip(this)">🎬 Product Reel</div></div></div>`;}
+
+function addMsg(role,text,pd=null){
+  const w=document.getElementById('welcome');if(w)w.remove();
+  const area=document.getElementById('chatArea');
+  const wrap=document.createElement('div');wrap.className=`msg ${role}`;
+  const av=document.createElement('div');av.className=`av ${role}`;av.textContent=role==='ai'?'✦':'👤';
+  const bub=document.createElement('div');bub.className=`bub ${role}`;
+  bub.innerHTML=`<div>${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+  if(pd&&role==='ai')bub.appendChild(buildCard(pd));
+  if(role==='ai'){wrap.append(av,bub);}else{wrap.append(bub,av);}
+  area.appendChild(wrap);area.scrollTop=area.scrollHeight;
+}
+
+function showTyping(){const w=document.getElementById('welcome');if(w)w.remove();const area=document.getElementById('chatArea');const wrap=document.createElement('div');wrap.className='msg ai';wrap.id='typing';const av=document.createElement('div');av.className='av ai';av.textContent='✦';const bub=document.createElement('div');bub.className='bub ai';bub.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';wrap.append(av,bub);area.appendChild(wrap);area.scrollTop=area.scrollHeight;}
+function hideTyping(){const t=document.getElementById('typing');if(t)t.remove();}
+
+function buildCard(pd){
+  const isVideo=pd.mediaType==='video';
+  const c=document.createElement('div');c.className='pcard';
+  c.innerHTML=`<div class="pcard-hdr"><div class="insta-icon" style="width:18px;height:18px;font-size:9px;border-radius:4px">${isVideo?'🎬':'📸'}</div>${isVideo?'Reel Preview':'Image Preview'}</div><div class="media-preview" id="media_${pd.id}"><div class="iloading"><div class="spin"></div>${isVideo?'Generating video…':'Generating image…'}</div></div><div class="pcap">${pd.caption}</div><div class="pcard-btns"><button class="pbtn pbtn-tweak" onclick="tweak()">🔄 Tweak</button><button class="pbtn pbtn-approve" id="abtn_${pd.id}" onclick="approve('${pd.id}')" disabled>✅ ${schedOn?'Schedule':'Post'}</button></div>`;
+  return c;
+}
+function tweak(){const i=document.getElementById('msgInput');i.value='Please tweak this — ';i.focus();}
+
+// ── Send ───────────────────────────────────────────────────────────────────
+async function send(){
+  const inp=document.getElementById('msgInput'),text=inp.value.trim();
+  if(!text||busy)return;
+  inp.value='';resize(inp);busy=true;document.getElementById('sendBtn').disabled=true;
+  addMsg('user',text);chatHistory.push({role:'user',content:text});showTyping();
+  try{
+    const sys=`You are PostCraft AI, an expert social media content creator.
+When the user describes a post idea respond EXACTLY like this:
+---POST---
+MESSAGE: [Short friendly note]
+CAPTION: [Full Instagram caption with emojis and hashtags]
+IMAGE_PROMPT: [Detailed prompt for AI image/video generation]
+---END---
+For tweaks regenerate in same format. For chat respond normally.`;
+    const reply=await authFetch('/ai/generate',{method:'POST',body:JSON.stringify({messages:[{role:'system',content:sys},...chatHistory]})});
+    hideTyping();
+    const p=parseReply(reply.content);
+    if(p.hasPost){
+      const pid=Date.now().toString();
+      postData={id:pid,caption:p.caption,imageUrl:null,videoUrl:null,mediaType};
+      addMsg('ai',p.message,postData);
+      if(mediaType==='video')genVideo(p.imagePrompt,pid);else genImage(p.imagePrompt,pid);
+    }else{addMsg('ai',reply.content);}
+    chatHistory.push({role:'assistant',content:reply.content});
+  }catch(e){hideTyping();addMsg('ai','❌ '+e.message);}
+  busy=false;document.getElementById('sendBtn').disabled=false;
+}
+
+function parseReply(txt){
+  const m=txt.match(/---POST---([\s\S]*?)---END---/);if(!m)return{hasPost:false};
+  const b=m[1];
+  const msg=(b.match(/MESSAGE:\s*([\s\S]*?)(?=CAPTION:)/)||[])[1]?.trim()||"Here's your post!";
+  const cap=(b.match(/CAPTION:\s*([\s\S]*?)(?=IMAGE_PROMPT:)/)||[])[1]?.trim()||'';
+  const imgp=(b.match(/IMAGE_PROMPT:\s*([\s\S]*?)$/)||[])[1]?.trim()||'Beautiful social media content';
+  return{hasPost:true,message:msg,caption:cap,imagePrompt:imgp};
+}
+
+async function genImage(prompt,pid){
+  try{
+    const d=await authFetch('/media/image',{method:'POST',body:JSON.stringify({prompt:`${prompt}, ${imgStyle}, Instagram post, square format`})});
+    const w=document.getElementById(`media_${pid}`);
+    if(w)w.innerHTML=`<img src="${d.url}" alt="Generated"><span class="media-badge">IMAGE</span>`;
+    if(postData?.id===pid)postData.imageUrl=d.url;
+    const btn=document.getElementById(`abtn_${pid}`);if(btn)btn.disabled=false;
+  }catch(e){
+    const w=document.getElementById(`media_${pid}`);
+    if(w)w.innerHTML=`<div class="iloading" style="color:var(--danger)">❌ ${e.message}</div>`;
+    showToast('Image failed: '+e.message,'error');
+  }
+}
+
+async function genVideo(prompt,pid){
+  showToast('🎬 Generating video (30–90s)…','');
+  try{
+    const d=await authFetch('/video/generate',{method:'POST',body:JSON.stringify({prompt:`${prompt}, ${imgStyle}`})});
+    const w=document.getElementById(`media_${pid}`);
+    if(w)w.innerHTML=`<video src="${d.videoUrl}" autoplay loop muted playsinline></video><span class="media-badge">REEL</span>`;
+    if(postData?.id===pid)postData.videoUrl=d.videoUrl;
+    const btn=document.getElementById(`abtn_${pid}`);if(btn)btn.disabled=false;
+    showToast('🎬 Video ready!','success');
+  }catch(e){
+    const w=document.getElementById(`media_${pid}`);
+    if(w)w.innerHTML=`<div class="iloading" style="color:var(--danger)">❌ ${e.message}</div>`;
+    showToast('Video failed: '+e.message,'error');
+  }
+}
+
+function approve(pid){
+  if(!postData){showToast('❌ No post data','error');return;}
+  const ready=mediaType==='video'?postData.videoUrl:postData.imageUrl;
+  if(!ready){showToast('❌ Media not ready yet','error');return;}
+  const isScheduled=schedOn;
+  document.getElementById('c-icon').textContent=isScheduled?'📅':(mediaType==='video'?'🎬':'📸');
+  document.getElementById('c-title').textContent=isScheduled?'Schedule this post?':'Post now?';
+  document.getElementById('c-desc').textContent=isScheduled?`Will post on ${new Date(document.getElementById('schedTime').value).toLocaleString()}`:'This will publish to your selected platforms.';
+  document.getElementById('c-btn').textContent=isScheduled?'📅 Schedule':'🚀 Post Now';
+  document.getElementById('ov-confirm').classList.add('show');
+}
+
+async function doPost(){
+  closeOv('ov-confirm');
+  const platforms=Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(e=>e.value);
+  if(!platforms.length){showToast('⚠️ Select a platform','error');return;}
+  const captions={instagram:postData.caption,linkedin:postData.caption,twitter:postData.caption};
+  if(schedOn){
+    const runAt=new Date(document.getElementById('schedTime').value).getTime();
+    if(runAt<=Date.now()){showToast('⚠️ Pick a future time!','error');return;}
+    try{
+      await authFetch('/schedule',{method:'POST',body:JSON.stringify({runAt,platforms,imageUrl:postData.imageUrl,videoUrl:postData.videoUrl,captions,mediaType})});
+      showToast('📅 Scheduled!','success');
+      addMsg('ai',`📅 Scheduled for **${new Date(runAt).toLocaleString()}**. Server will post automatically.`);
+    }catch(e){showToast('❌ '+e.message,'error');}
+  }else{
+    showToast('📤 Publishing…','');
+    try{
+      const d=await authFetch('/publish',{method:'POST',body:JSON.stringify({platforms,imageUrl:postData.imageUrl,videoUrl:postData.videoUrl,captions,mediaType})});
+      showToast(`🎉 Posted to: ${d.posted.join(', ')}`,'success');
+      addMsg('ai',`🎉 **Published to ${d.posted.join(', ')}!**`);
+    }catch(e){showToast('❌ '+e.message,'error');}
+  }
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg,type=''){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.classList.remove('show'),5000);}
+</script>
+</body>
+</html>

@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostCraft AI — Social Media Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #13131a; --surface2: #1c1c28;
+    --border: #2a2a3d; --accent: #6c63ff; --accent2: #ff6b9d;
+    --accent3: #00d4aa; --text: #e8e8f0; --text-muted: #7070a0;
+    --glow: rgba(108,99,255,0.15); --warn: #f59e0b; --danger: #ef4444;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; height:100vh; display:flex; overflow:hidden; }
+
+  /* ── Sidebar ── */
+  .sidebar { width:290px; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:18px 13px; gap:5px; flex-shrink:0; overflow-y:auto; }
+  .sidebar::-webkit-scrollbar { width:3px; }
+  .sidebar::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  .logo { font-family:'Syne',sans-serif; font-size:19px; font-weight:800; padding:4px 6px 14px; display:flex; align-items:center; gap:9px; }
+  .logo-icon { width:30px; height:30px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; }
+  .new-btn { background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:white; padding:10px 14px; border-radius:11px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; cursor:pointer; display:flex; align-items:center; gap:7px; transition:opacity 0.2s; margin-bottom:4px; }
+  .new-btn:hover { opacity:0.88; }
+  .slabel { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-muted); padding:7px 6px 2px; }
+  .platform-badge { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 11px; display:flex; align-items:flex-start; gap:9px; font-size:13px; font-weight:500; }
+  .insta-icon { width:26px; height:26px; background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; margin-top:2px; }
+  .dot { width:7px; height:7px; background:var(--accent3); border-radius:50%; box-shadow:0 0 6px var(--accent3); animation:pulse 2s infinite; margin-left:auto; margin-top:5px; }
+  .dot.warn { background:var(--warn); box-shadow:0 0 6px var(--warn); }
+  .dot.danger { background:var(--danger); box-shadow:0 0 6px var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .platform-checks { display:flex; flex-direction:column; gap:6px; flex:1; }
+  .platform-checks label { font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; }
+
+  /* ── Media type toggle ── */
+  .media-toggle { display:flex; gap:4px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:4px; }
+  .mtbtn { flex:1; padding:7px 6px; border:none; border-radius:7px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:500; cursor:pointer; color:var(--text-muted); background:transparent; transition:all 0.15s; }
+  .mtbtn.active { background:var(--accent); color:white; }
+
+  /* ── Style grid ── */
+  .style-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .sbtn { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 5px; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:10px; color:var(--text-muted); text-align:center; transition:all 0.15s; }
+  .sbtn:hover { border-color:var(--accent); color:var(--text); }
+  .sbtn.active { border-color:var(--accent); color:var(--accent); background:rgba(108,99,255,0.1); }
+  .semoji { font-size:15px; display:block; margin-bottom:2px; }
+
+  /* ── Schedule ── */
+  .sched-row { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:9px 11px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; transition:border-color 0.2s; }
+  .sched-row:hover { border-color:var(--accent); }
+  .pill { width:32px; height:18px; background:var(--border); border-radius:9px; position:relative; transition:background 0.2s; flex-shrink:0; }
+  .pill.on { background:var(--accent); }
+  .pill::after { content:''; position:absolute; width:12px; height:12px; background:white; border-radius:50%; top:3px; left:3px; transition:left 0.2s; }
+  .pill.on::after { left:17px; }
+  .sched-body { display:none; flex-direction:column; gap:5px; padding:1px 0 0; }
+  .sched-body.show { display:flex; }
+  .dt-inp { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:12px; outline:none; transition:border-color 0.2s; color-scheme:dark; }
+  .dt-inp:focus { border-color:var(--accent); }
+  .countdown { font-size:11px; color:var(--accent); text-align:center; padding:5px 8px; background:rgba(108,99,255,0.08); border-radius:6px; display:none; }
+  .countdown.show { display:block; }
+
+  /* ── Token Status Bar ── */
+  .tok-banner { border-radius:9px; padding:9px 11px; font-size:11px; display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer; transition:all 0.2s; }
+  .tok-banner.good { background:rgba(0,212,170,0.08); border:1px solid rgba(0,212,170,0.3); }
+  .tok-banner.warn { background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); }
+  .tok-banner.danger { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); }
+  .tok-banner.missing { background:var(--surface2); border:1px solid var(--border); }
+  .tok-days { font-weight:700; font-size:13px; }
+  .tok-days.good { color:var(--accent3); }
+  .tok-days.warn { color:var(--warn); }
+  .tok-days.danger { color:var(--danger); }
+
+  /* ── Config Section ── */
+  .config-sec { margin-top:auto; border-top:1px solid var(--border); padding-top:11px; }
+  .key-row { display:flex; align-items:center; gap:5px; margin-bottom:5px; }
+  .key-label { font-size:10px; color:var(--text-muted); width:80px; flex-shrink:0; }
+  .key-status { font-size:10px; font-weight:600; }
+  .key-status.set { color:var(--accent3); }
+  .key-status.unset { color:var(--accent2); }
+  .cinp { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 10px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:12px; margin-bottom:5px; outline:none; transition:border-color 0.2s; }
+  .cinp::placeholder { color:var(--text-muted); }
+  .cinp:focus { border-color:var(--accent); }
+  .btn-row { display:flex; gap:5px; }
+  .btn-sm { flex:1; padding:8px 6px; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:500; cursor:pointer; transition:all 0.2s; border:1px solid var(--border); background:var(--surface2); color:var(--text-muted); }
+  .btn-sm:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-sm.primary { background:rgba(108,99,255,0.12); border-color:rgba(108,99,255,0.4); color:var(--accent); }
+  .btn-sm.primary:hover { background:rgba(108,99,255,0.22); }
+
+  /* ── Main ── */
+  .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  .topbar { padding:13px 26px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--surface); }
+  .topbar-title { font-family:'Syne',sans-serif; font-size:14px; font-weight:700; color:var(--text-muted); }
+  .topbar-status { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-muted); }
+  .chat-area { flex:1; overflow-y:auto; padding:26px; display:flex; flex-direction:column; gap:16px; scroll-behavior:smooth; }
+  .chat-area::-webkit-scrollbar { width:4px; }
+  .chat-area::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+  /* ── Welcome ── */
+  .welcome { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center; gap:13px; animation:fadeIn 0.5s; }
+  .w-icon { width:64px; height:64px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 0 40px var(--glow); }
+  .welcome h1 { font-family:'Syne',sans-serif; font-size:24px; font-weight:800; background:linear-gradient(135deg,var(--text),var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .welcome p { color:var(--text-muted); font-size:14px; max-width:360px; line-height:1.65; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:4px; }
+  .chip { background:var(--surface2); border:1px solid var(--border); border-radius:20px; padding:6px 13px; font-size:12px; cursor:pointer; transition:all 0.15s; color:var(--text-muted); }
+  .chip:hover { border-color:var(--accent); color:var(--text); background:rgba(108,99,255,0.08); }
+
+  /* ── Messages ── */
+  .msg { display:flex; gap:9px; animation:slideUp 0.22s ease; max-width:800px; }
+  .msg.user { flex-direction:row-reverse; align-self:flex-end; }
+  .msg.ai { align-self:flex-start; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .av { width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; margin-top:3px; }
+  .av.ai { background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+  .av.user { background:var(--surface2); border:1px solid var(--border); }
+  .bub { padding:11px 14px; border-radius:14px; font-size:13px; line-height:1.7; max-width:560px; border:1px solid var(--border); }
+  .bub.user { background:#1e1e35; border-top-right-radius:3px; }
+  .bub.ai { background:#161622; border-top-left-radius:3px; }
+
+  /* ── Post Card ── */
+  .pcard { background:var(--surface2); border:1px solid var(--border); border-radius:13px; overflow:hidden; margin-top:9px; max-width:340px; }
+  .pcard-hdr { display:flex; align-items:center; gap:7px; padding:9px 11px; border-bottom:1px solid var(--border); font-size:11px; font-weight:600; }
+  .media-preview { width:100%; aspect-ratio:1; background:var(--surface); display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+  .media-preview img { width:100%; height:100%; object-fit:cover; }
+  .media-preview video { width:100%; height:100%; object-fit:cover; }
+  .media-badge { position:absolute; top:8px; right:8px; background:rgba(0,0,0,0.7); border:1px solid rgba(255,255,255,0.15); border-radius:5px; padding:3px 7px; font-size:9px; font-weight:700; color:var(--accent); letter-spacing:0.5px; }
+  .iloading { display:flex; flex-direction:column; align-items:center; gap:7px; color:var(--text-muted); font-size:11px; }
+  .spin { width:26px; height:26px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .pcap { padding:10px 11px; font-size:11px; line-height:1.6; white-space:pre-wrap; max-height:100px; overflow-y:auto; color:var(--text); }
+  .pcard-btns { display:flex; gap:6px; padding:9px 11px; border-top:1px solid var(--border); }
+  .pbtn { padding:7px 12px; border-radius:7px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:500; cursor:pointer; border:none; transition:all 0.15s; display:flex; align-items:center; gap:4px; }
+  .pbtn-approve { background:linear-gradient(135deg,var(--accent3),#00a882); color:white; flex:1; justify-content:center; }
+  .pbtn-approve:hover { opacity:0.88; }
+  .pbtn-approve:disabled { opacity:0.4; cursor:not-allowed; }
+  .pbtn-tweak { background:var(--surface); border:1px solid var(--border); color:var(--text-muted); }
+  .pbtn-tweak:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* ── Typing ── */
+  .typing { display:flex; gap:4px; align-items:center; }
+  .typing span { width:6px; height:6px; background:var(--text-muted); border-radius:50%; animation:bop 1.2s infinite; }
+  .typing span:nth-child(2){animation-delay:0.2s} .typing span:nth-child(3){animation-delay:0.4s}
+  @keyframes bop { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+  /* ── Input ── */
+  .input-area { padding:12px 26px 18px; border-top:1px solid var(--border); }
+  .input-wrap { background:var(--surface); border:1px solid var(--border); border-radius:13px; display:flex; align-items:flex-end; gap:9px; padding:9px 12px; transition:border-color 0.2s,box-shadow 0.2s; }
+  .input-wrap:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--glow); }
+  #msgInput { flex:1; background:none; border:none; color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; resize:none; outline:none; max-height:100px; line-height:1.6; }
+  #msgInput::placeholder { color:var(--text-muted); }
+  .send-btn { width:34px; height:34px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; border-radius:8px; cursor:pointer; color:white; font-size:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:opacity 0.2s; }
+  .send-btn:hover { opacity:0.88; }
+  .send-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .hint { font-size:11px; color:var(--text-muted); text-align:center; margin-top:7px; }
+
+  /* ── Toast ── */
+  .toast { position:fixed; bottom:26px; right:26px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:11px 16px; font-size:13px; display:flex; align-items:center; gap:7px; transform:translateY(65px); opacity:0; transition:all 0.3s; z-index:1000; max-width:310px; }
+  .toast.show { transform:translateY(0); opacity:1; }
+  .toast.success { border-color:var(--accent3); }
+  .toast.error { border-color:var(--accent2); }
+  .toast.warn { border-color:var(--warn); }
+
+  /* ── Overlays ── */
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,0.72); display:flex; align-items:center; justify-content:center; z-index:500; opacity:0; pointer-events:none; transition:opacity 0.22s; backdrop-filter:blur(4px); }
+  .overlay.show { opacity:1; pointer-events:all; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:17px; padding:26px; max-width:400px; width:90%; text-align:center; animation:slideUp 0.22s; }
+  .modal h2 { font-family:'Syne',sans-serif; font-size:19px; margin-bottom:7px; }
+  .modal p { color:var(--text-muted); font-size:13px; line-height:1.6; margin-bottom:18px; }
+  .modal-acts { display:flex; gap:7px; }
+  .m-cancel { flex:1; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:10px; border-radius:9px; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:13px; }
+  .m-ok { flex:1; background:linear-gradient(135deg,#f09433,#dc2743,#bc1888); border:none; color:white; padding:10px; border-radius:9px; cursor:pointer; font-family:'DM Sans',sans-serif; font-weight:600; font-size:13px; transition:opacity 0.2s; }
+  .m-ok:hover { opacity:0.88; }
+  .m-ok:disabled { opacity:0.5; cursor:not-allowed; }
+  .m-ok.purple { background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+
+  /* ── Token Modal ── */
+  .tmodal { max-width:450px; text-align:left; }
+  .tmodal h2,.tmodal p { text-align:center; }
+  .flabel { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:4px; }
+  .fgroup { margin-bottom:9px; }
+  .tok-status { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:9px 11px; font-size:12px; display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .tok-status.good { border-color:var(--accent3); }
+  .tok-status.bad  { border-color:var(--accent2); }
+  .ebadge { font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; background:rgba(0,212,170,0.15); color:var(--accent3); }
+  .ebadge.bad { background:rgba(255,107,157,0.15); color:var(--accent2); }
+  .tip { background:var(--surface2); border-radius:7px; padding:9px 11px; font-size:11px; color:var(--text-muted); line-height:1.6; margin-bottom:14px; }
+
+  /* ── Settings Modal ── */
+  .smodal { max-width:480px; text-align:left; max-height:85vh; overflow-y:auto; }
+  .smodal h2 { text-align:center; margin-bottom:4px; }
+  .smodal > p { text-align:center; margin-bottom:16px; }
+  .smodal::-webkit-scrollbar { width:3px; }
+  .smodal::-webkit-scrollbar-thumb { background:var(--border); }
+  .section-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--accent); margin:14px 0 8px; padding-top:12px; border-top:1px solid var(--border); }
+  .section-title:first-of-type { border-top:none; padding-top:0; margin-top:0; }
+  .inp-wrap { position:relative; margin-bottom:7px; }
+  .inp-wrap .cinp { margin-bottom:0; padding-right:70px; }
+  .inp-tag { position:absolute; right:9px; top:50%; transform:translateY(-50%); font-size:9px; font-weight:700; padding:2px 7px; border-radius:4px; }
+  .inp-tag.set { background:rgba(0,212,170,0.15); color:var(--accent3); }
+  .inp-tag.unset { background:rgba(255,107,157,0.1); color:var(--accent2); }
+  .save-all-btn { width:100%; background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:white; padding:12px; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; margin-top:14px; transition:opacity 0.2s; }
+  .save-all-btn:hover { opacity:0.88; }
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="logo"><div class="logo-icon">✦</div>PostCraft AI</div>
+  <button class="new-btn" onclick="newChat()">✦ New Post</button>
+
+  <div class="slabel">Platform</div>
+  <div class="platform-badge">
+    <div class="insta-icon">📸</div>
+    <div class="platform-checks">
+      <label><input type="checkbox" value="instagram" id="chk-instagram" checked> Instagram</label>
+      <label><input type="checkbox" value="linkedin"  id="chk-linkedin"> LinkedIn</label>
+      <label><input type="checkbox" value="twitter"   id="chk-twitter"> Twitter (X)</label>
+    </div>
+    <div class="dot" id="platformDot"></div>
+  </div>
+
+  <div class="slabel">Media Type</div>
+  <div class="media-toggle">
+    <button class="mtbtn active" onclick="setMediaType('image',this)">🖼️ Image</button>
+    <button class="mtbtn" onclick="setMediaType('video',this)">🎬 Video (Reel)</button>
+  </div>
+
+  <div class="slabel">Style</div>
+  <div class="style-grid">
+    <div class="sbtn active" onclick="setStyle(this,'photorealistic, professional photography, high detail')"><span class="semoji">📷</span>Realistic</div>
+    <div class="sbtn" onclick="setStyle(this,'cartoon illustration, vibrant, fun, digital art')"><span class="semoji">🎨</span>Cartoon</div>
+    <div class="sbtn" onclick="setStyle(this,'minimalist, clean, flat design, elegant')"><span class="semoji">◻️</span>Minimal</div>
+    <div class="sbtn" onclick="setStyle(this,'cinematic, moody lighting, film grain, dark')"><span class="semoji">🎬</span>Cinematic</div>
+    <div class="sbtn" onclick="setStyle(this,'watercolor painting, soft, artistic, dreamy')"><span class="semoji">🖌️</span>Watercolor</div>
+    <div class="sbtn" onclick="setStyle(this,'3D render, studio lighting, glossy, product shot')"><span class="semoji">💎</span>3D Render</div>
+  </div>
+
+  <div class="slabel">Schedule</div>
+  <div class="sched-row" onclick="toggleSched()">
+    <div style="font-size:12px;font-weight:500">📅 Schedule for later</div>
+    <div class="pill" id="schedPill"></div>
+  </div>
+  <div class="sched-body" id="schedBody">
+    <input class="dt-inp" type="datetime-local" id="schedTime" oninput="updateCd()">
+    <div class="countdown" id="cdBar"></div>
+  </div>
+
+  <!-- Token Status Banner -->
+  <div class="slabel">Instagram Token</div>
+  <div class="tok-banner missing" id="tokBanner" onclick="openTokModal()" title="Click to manage token">
+    <div>
+      <div style="font-weight:600;font-size:12px" id="tokBannerText">Loading…</div>
+      <div style="color:var(--text-muted);font-size:10px;margin-top:2px">Click to exchange / refresh</div>
+    </div>
+    <div class="tok-days" id="tokBannerDays">—</div>
+  </div>
+
+  <!-- Config Section — just opens settings modal -->
+  <div class="config-sec">
+    <div class="slabel" style="padding-top:0">Configuration</div>
+    <div id="keyStatusList" style="margin-bottom:8px"></div>
+    <div class="btn-row">
+      <button class="btn-sm primary" onclick="openSettings()">⚙️ Settings</button>
+      <button class="btn-sm" onclick="openTokModal()">🔑 Token</button>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">Social Media Agent</div>
+    <div class="topbar-status">
+      <div class="dot" id="aiDot"></div>
+      <span id="aiStatus">Connecting…</span>
+    </div>
+  </div>
+
+  <div class="chat-area" id="chatArea">
+    <div class="welcome" id="welcome">
+      <div class="w-icon">✦</div>
+      <h1>Create. Refine. Publish.</h1>
+      <p>Describe your post idea — I'll write the caption and generate an AI image or video for your socials.</p>
+      <div class="chips">
+        <div class="chip" onclick="useChip(this)">🌿 Promote an eco-friendly product</div>
+        <div class="chip" onclick="useChip(this)">🎉 Announce a flash sale</div>
+        <div class="chip" onclick="useChip(this)">✨ Share a motivational quote</div>
+        <div class="chip" onclick="useChip(this)">🍕 Showcase a new dish</div>
+        <div class="chip" onclick="useChip(this)">🎬 Create a product Reel</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="msgInput" placeholder="Describe your post idea…" rows="1"
+        onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="send()">➤</button>
+    </div>
+    <div class="hint">Enter to send · Shift+Enter for new line</div>
+  </div>
+</main>
+
+<!-- ═══ SETTINGS MODAL ═══ -->
+<div class="overlay" id="ov-settings">
+  <div class="modal smodal">
+    <div style="font-size:34px;margin-bottom:10px;text-align:center">⚙️</div>
+    <h2>Settings</h2>
+    <p style="color:var(--text-muted);font-size:13px;text-align:center;margin-bottom:16px">Keys are saved to your server's database. Set once, never re-enter.</p>
+
+    <div class="section-title">🤖 AI Generation</div>
+    <div class="flabel">Groq API Key</div>
+    <div class="inp-wrap"><input class="cinp" id="s-groq" type="password" placeholder="gsk_…"><span class="inp-tag" id="tag-groq">UNSET</span></div>
+    <div class="flabel">fal.ai API Key</div>
+    <div class="inp-wrap"><input class="cinp" id="s-fal" type="password" placeholder="Key: …"><span class="inp-tag" id="tag-fal">UNSET</span></div>
+
+    <div class="section-title">📸 Instagram</div>
+    <div class="flabel">Instagram Account ID</div>
+    <div class="inp-wrap"><input class="cinp" id="s-acct" type="text" placeholder="17841400…"><span class="inp-tag" id="tag-acct">UNSET</span></div>
+    <div class="flabel">Meta App ID</div>
+    <div class="inp-wrap"><input class="cinp" id="s-appid" type="text" placeholder="123456789"><span class="inp-tag" id="tag-appid">UNSET</span></div>
+    <div class="flabel">Meta App Secret</div>
+    <div class="inp-wrap"><input class="cinp" id="s-appsec" type="password" placeholder="From Meta Dashboard → Settings → Basic"><span class="inp-tag" id="tag-appsec">UNSET</span></div>
+
+    <div class="section-title">💼 LinkedIn</div>
+    <div class="flabel">LinkedIn Access Token</div>
+    <div class="inp-wrap"><input class="cinp" id="s-linkedin" type="password" placeholder="AQ…"><span class="inp-tag" id="tag-linkedin">UNSET</span></div>
+    <div class="flabel">LinkedIn Author URN</div>
+    <div class="inp-wrap"><input class="cinp" id="s-liurn" type="text" placeholder="urn:li:person:…"><span class="inp-tag" id="tag-liurn">UNSET</span></div>
+
+    <div class="section-title">🐦 Twitter (X)</div>
+    <div class="flabel">Twitter Bearer Token</div>
+    <div class="inp-wrap"><input class="cinp" id="s-twitter" type="password" placeholder="AAAA…"><span class="inp-tag" id="tag-twitter">UNSET</span></div>
+
+    <button class="save-all-btn" onclick="saveSettings()">💾 Save All to Server</button>
+    <div style="display:flex;gap:7px;margin-top:7px">
+      <button class="m-cancel" onclick="closeOv('ov-settings')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CONFIRM POST MODAL ═══ -->
+<div class="overlay" id="ov-confirm">
+  <div class="modal">
+    <div style="font-size:36px;margin-bottom:10px" id="c-icon">📸</div>
+    <h2 id="c-title">Post to Instagram?</h2>
+    <p id="c-desc">This will publish your AI-generated post to your connected accounts.</p>
+    <div class="modal-acts">
+      <button class="m-cancel" onclick="closeOv('ov-confirm')">Cancel</button>
+      <button class="m-ok" id="c-btn" onclick="doPost()">🚀 Post Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOKEN MODAL ═══ -->
+<div class="overlay" id="ov-token">
+  <div class="modal tmodal">
+    <div style="font-size:34px;margin-bottom:10px;text-align:center">🔑</div>
+    <h2>60-Day Token Manager</h2>
+    <p>Exchange your short-lived token. App ID & Secret are saved to your server for auto-renewal.</p>
+
+    <div class="tok-status" id="tokBar">
+      <span id="tokTxt">Loading current token status…</span>
+      <span class="ebadge" id="tokBadge">–</span>
+    </div>
+
+    <div class="fgroup">
+      <div class="flabel">Short-Lived Access Token</div>
+      <input class="cinp" id="tm-tok" type="password" placeholder="Paste short-lived token here" style="margin-bottom:0">
+    </div>
+    <div class="fgroup">
+      <div class="flabel">Meta App ID</div>
+      <input class="cinp" id="tm-aid" type="text" placeholder="e.g. 1234567890" style="margin-bottom:0">
+    </div>
+    <div class="fgroup">
+      <div class="flabel">Meta App Secret</div>
+      <input class="cinp" id="tm-sec" type="password" placeholder="From Meta dashboard → Settings → Basic" style="margin-bottom:0">
+    </div>
+    <div class="tip">📍 <strong>developers.facebook.com</strong> → Your App → Settings → Basic. Auto-renewal happens automatically on day 50 — no manual action needed.</div>
+    <div class="modal-acts">
+      <button class="m-cancel" onclick="closeOv('ov-token')">Cancel</button>
+      <button class="m-ok purple" id="exBtn" onclick="doExchange()">🔄 Exchange Token</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:5000';
+
+// ── State ──────────────────────────────────────────────────────────────────
+let mediaType = 'image'; // 'image' | 'video'
+let imgStyle = 'photorealistic, professional photography, high detail';
+let schedOn = false, cdTimer = null;
+let chatHistory = [], postData = null, busy = false;
+let configState = {}; // from server
+
+// ── Bootstrap ─────────────────────────────────────────────────────────────
+window.onload = async () => {
+  const d = new Date(Date.now()+3600000); d.setSeconds(0);
+  document.getElementById('schedTime').value = d.toISOString().slice(0,16);
+  await loadConfig();
+  await loadTokenStatus();
+  updateAiStatus();
+};
+
+// ── Load config from server ────────────────────────────────────────────────
+async function loadConfig() {
+  try {
+    const res = await fetch(`${API}/config`);
+    configState = await res.json();
+    renderKeyStatus();
+    // Pre-fill settings modal previews
+    updateSettingsTags();
+  } catch(e) {
+    console.warn('Could not load config from server:', e.message);
+  }
+}
+
+function renderKeyStatus() {
+  const keys = [
+    ['GROQ_API_KEY', 'Groq'],
+    ['FAL_API_KEY', 'fal.ai'],
+    ['INSTAGRAM_USER_TOKEN', 'Instagram Token'],
+    ['INSTAGRAM_ACCOUNT_ID', 'Account ID'],
+  ];
+  const el = document.getElementById('keyStatusList');
+  el.innerHTML = keys.map(([k, label]) => {
+    const s = configState[k];
+    const isSet = s?.set;
+    return `<div class="key-row">
+      <span class="key-label">${label}</span>
+      <span class="key-status ${isSet?'set':'unset'}">${isSet ? '✓ '+s.preview : '✗ Not set'}</span>
+    </div>`;
+  }).join('');
+}
+
+function updateSettingsTags() {
+  const map = {
+    'GROQ_API_KEY': 'tag-groq',
+    'FAL_API_KEY': 'tag-fal',
+    'INSTAGRAM_ACCOUNT_ID': 'tag-acct',
+    'META_APP_ID': 'tag-appid',
+    'META_APP_SECRET': 'tag-appsec',
+    'LINKEDIN_ACCESS_TOKEN': 'tag-linkedin',
+    'LINKEDIN_AUTHOR_URN': 'tag-liurn',
+    'TWITTER_BEARER_TOKEN': 'tag-twitter',
+  };
+  for (const [key, tagId] of Object.entries(map)) {
+    const el = document.getElementById(tagId);
+    if (!el) continue;
+    const isSet = configState[key]?.set;
+    el.textContent = isSet ? 'SET ✓' : 'UNSET';
+    el.className = `inp-tag ${isSet ? 'set' : 'unset'}`;
+  }
+}
+
+function updateAiStatus() {
+  const hasGroq = configState['GROQ_API_KEY']?.set;
+  const dot = document.getElementById('aiDot');
+  const txt = document.getElementById('aiStatus');
+  if (hasGroq) {
+    dot.className = 'dot';
+    txt.textContent = 'AI Ready';
+  } else {
+    dot.className = 'dot danger';
+    txt.textContent = 'Groq key missing';
+  }
+}
+
+// ── Token Status ───────────────────────────────────────────────────────────
+async function loadTokenStatus() {
+  try {
+    const res = await fetch(`${API}/token/status`);
+    const s = await res.json();
+    renderTokenBanner(s);
+  } catch(e) {
+    renderTokenBanner({ status: 'missing' });
+  }
+}
+
+function renderTokenBanner(s) {
+  const banner = document.getElementById('tokBanner');
+  const txt = document.getElementById('tokBannerText');
+  const days = document.getElementById('tokBannerDays');
+  const dot = document.getElementById('platformDot');
+
+  if (s.status === 'valid') {
+    banner.className = 'tok-banner good';
+    txt.textContent = '✅ Token active — auto-renews on day 50';
+    days.textContent = `${s.daysLeft}d left`;
+    days.className = 'tok-days good';
+    dot.className = 'dot';
+  } else if (s.status === 'expiring_soon') {
+    banner.className = 'tok-banner warn';
+    txt.textContent = '⚠️ Renewing soon…';
+    days.textContent = `${s.daysLeft}d left`;
+    days.className = 'tok-days warn';
+    dot.className = 'dot warn';
+  } else if (s.status === 'expired') {
+    banner.className = 'tok-banner danger';
+    txt.textContent = '❌ Token expired — click to renew';
+    days.textContent = 'Expired';
+    days.className = 'tok-days danger';
+    dot.className = 'dot danger';
+  } else if (s.status === 'unknown') {
+    banner.className = 'tok-banner warn';
+    txt.textContent = '⚡ Token set (expiry unknown)';
+    days.textContent = '?';
+    days.className = 'tok-days warn';
+  } else {
+    banner.className = 'tok-banner missing';
+    txt.textContent = '🔑 No token — click to set up';
+    days.textContent = '—';
+    days.className = 'tok-days';
+  }
+}
+
+// ── Settings Modal ─────────────────────────────────────────────────────────
+function openSettings() {
+  document.getElementById('ov-settings').classList.add('show');
+}
+
+async function saveSettings() {
+  const fields = {
+    GROQ_API_KEY:            document.getElementById('s-groq').value.trim(),
+    FAL_API_KEY:             document.getElementById('s-fal').value.trim(),
+    INSTAGRAM_ACCOUNT_ID:    document.getElementById('s-acct').value.trim(),
+    META_APP_ID:             document.getElementById('s-appid').value.trim(),
+    META_APP_SECRET:         document.getElementById('s-appsec').value.trim(),
+    LINKEDIN_ACCESS_TOKEN:   document.getElementById('s-linkedin').value.trim(),
+    LINKEDIN_AUTHOR_URN:     document.getElementById('s-liurn').value.trim(),
+    TWITTER_BEARER_TOKEN:    document.getElementById('s-twitter').value.trim(),
+  };
+
+  // Only send non-empty fields
+  const toSave = Object.fromEntries(Object.entries(fields).filter(([,v]) => v.length > 0));
+  if (Object.keys(toSave).length === 0) {
+    showToast('⚠️ No fields to save', 'warn');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API}/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(toSave),
+    });
+    const d = await res.json();
+    if (d.error) throw new Error(d.error);
+    showToast(`✅ Saved ${d.saved.length} key(s) to server!`, 'success');
+    await loadConfig();
+    updateAiStatus();
+  } catch(e) {
+    showToast('❌ ' + e.message, 'error');
+  }
+}
+
+// ── Media Type ─────────────────────────────────────────────────────────────
+function setMediaType(type, el) {
+  mediaType = type;
+  document.querySelectorAll('.mtbtn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Style ──────────────────────────────────────────────────────────────────
+function setStyle(el, style) {
+  document.querySelectorAll('.sbtn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  imgStyle = style;
+}
+
+// ── Schedule ───────────────────────────────────────────────────────────────
+function toggleSched() {
+  schedOn = !schedOn;
+  document.getElementById('schedPill').classList.toggle('on', schedOn);
+  document.getElementById('schedBody').classList.toggle('show', schedOn);
+  if (schedOn) { startCd(); } else stopCd();
+}
+function startCd() { stopCd(); cdTimer=setInterval(updateCd,1000); updateCd(); }
+function stopCd()  { clearInterval(cdTimer); document.getElementById('cdBar').classList.remove('show'); }
+function updateCd() {
+  const v=document.getElementById('schedTime').value, bar=document.getElementById('cdBar');
+  if (!v) return;
+  const d=new Date(v)-Date.now();
+  if (d<=0) { bar.textContent='⚠️ Pick a future time'; bar.classList.add('show'); return; }
+  const h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000),s=Math.floor((d%60000)/1000);
+  bar.textContent=`⏱ Posts in ${h>0?h+'h ':''}${m}m ${s}s`; bar.classList.add('show');
+}
+
+// ── Overlays ───────────────────────────────────────────────────────────────
+function closeOv(id) { document.getElementById(id).classList.remove('show'); }
+
+// ── Token Modal ────────────────────────────────────────────────────────────
+async function openTokModal() {
+  document.getElementById('ov-token').classList.add('show');
+  // Load current status
+  try {
+    const res = await fetch(`${API}/token/status`);
+    const s = await res.json();
+    const bar=document.getElementById('tokBar'), txt=document.getElementById('tokTxt'), badge=document.getElementById('tokBadge');
+    if (s.status === 'valid') {
+      txt.textContent = `✅ Token active`; badge.textContent = `${s.daysLeft}d left`; badge.className='ebadge'; bar.className='tok-status good';
+    } else if (s.status === 'expired') {
+      txt.textContent = '❌ Token expired'; badge.textContent='Expired'; badge.className='ebadge bad'; bar.className='tok-status bad';
+    } else if (s.status === 'missing') {
+      txt.textContent = 'No token saved yet'; badge.textContent='–'; badge.className='ebadge bad'; bar.className='tok-status bad';
+    } else {
+      txt.textContent = `Token status: ${s.status}`; badge.textContent='?'; badge.className='ebadge'; bar.className='tok-status';
+    }
+  } catch(e) { }
+}
+
+async function doExchange() {
+  const tok=document.getElementById('tm-tok').value.trim();
+  const aid=document.getElementById('tm-aid').value.trim();
+  const sec=document.getElementById('tm-sec').value.trim();
+  if(!tok||!aid||!sec){showToast('⚠️ Fill in all three fields','error');return;}
+  const btn=document.getElementById('exBtn');
+  btn.textContent='⏳ Exchanging…'; btn.disabled=true;
+  try {
+    const res=await fetch(`${API}/token/exchange`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({shortToken:tok,appId:aid,appSecret:sec})
+    });
+    const d=await res.json();
+    if(d.error) throw new Error(d.error);
+    closeOv('ov-token');
+    showToast(`✅ Token valid for ${d.daysLeft} days! Auto-renews on day 50.`,'success');
+    addMsg('ai',`🔑 Token upgraded! Valid for **${d.daysLeft} days**. Your server will auto-renew it on day 50 — no manual action needed.`);
+    await loadConfig();
+    await loadTokenStatus();
+  } catch(e){ showToast('❌ '+e.message,'error'); }
+  finally{ btn.textContent='🔄 Exchange Token'; btn.disabled=false; }
+}
+
+// ── Chat UI ────────────────────────────────────────────────────────────────
+function useChip(el){ const i=document.getElementById('msgInput'); i.value=el.innerText.replace(/^\S+\s/,''); i.focus(); resize(i); }
+function resize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,105)+'px'; }
+function onKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+
+function newChat(){
+  chatHistory=[]; postData=null;
+  document.getElementById('chatArea').innerHTML=`<div class="welcome" id="welcome">
+    <div class="w-icon">✦</div><h1>Create. Refine. Publish.</h1>
+    <p>Describe your post idea — I'll write the caption and generate an AI image or video for your socials.</p>
+    <div class="chips">
+      <div class="chip" onclick="useChip(this)">🌿 Promote an eco-friendly product</div>
+      <div class="chip" onclick="useChip(this)">🎉 Announce a flash sale</div>
+      <div class="chip" onclick="useChip(this)">✨ Share a motivational quote</div>
+      <div class="chip" onclick="useChip(this)">🍕 Showcase a new dish</div>
+      <div class="chip" onclick="useChip(this)">🎬 Create a product Reel</div>
+    </div></div>`;
+}
+
+function addMsg(role, text, pd=null){
+  const w=document.getElementById('welcome'); if(w) w.remove();
+  const area=document.getElementById('chatArea');
+  const wrap=document.createElement('div'); wrap.className=`msg ${role}`;
+  const av=document.createElement('div'); av.className=`av ${role}`; av.textContent=role==='ai'?'✦':'👤';
+  const bub=document.createElement('div'); bub.className=`bub ${role}`;
+  bub.innerHTML=`<div>${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+  if(pd&&role==='ai') bub.appendChild(buildCard(pd));
+  if(role==='ai'){wrap.append(av,bub);}else{wrap.append(bub,av);}
+  area.appendChild(wrap); area.scrollTop=area.scrollHeight;
+}
+
+function showTyping(){
+  const w=document.getElementById('welcome'); if(w) w.remove();
+  const area=document.getElementById('chatArea');
+  const wrap=document.createElement('div'); wrap.className='msg ai'; wrap.id='typing';
+  const av=document.createElement('div'); av.className='av ai'; av.textContent='✦';
+  const bub=document.createElement('div'); bub.className='bub ai';
+  bub.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  wrap.append(av,bub); area.appendChild(wrap); area.scrollTop=area.scrollHeight;
+}
+function hideTyping(){ const t=document.getElementById('typing'); if(t) t.remove(); }
+
+function buildCard(pd){
+  const isVideo = pd.mediaType === 'video';
+  const c=document.createElement('div'); c.className='pcard';
+  c.innerHTML=`
+    <div class="pcard-hdr">
+      <div class="insta-icon" style="width:18px;height:18px;font-size:9px;border-radius:5px">${isVideo?'🎬':'📸'}</div>
+      ${isVideo ? 'Reel Preview' : 'Image Preview'}
+    </div>
+    <div class="media-preview" id="media_${pd.id}">
+      <div class="iloading"><div class="spin"></div>${isVideo ? 'Generating video (30-90s)…' : 'Generating image…'}</div>
+    </div>
+    <div class="pcap">${pd.caption}</div>
+    <div class="pcard-btns">
+      <button class="pbtn pbtn-tweak" onclick="tweak()">🔄 Tweak</button>
+      <button class="pbtn pbtn-approve" id="abtn_${pd.id}" onclick="approve('${pd.id}')" disabled>
+        ✅ ${schedOn ? 'Schedule' : 'Approve & Post'}
+      </button>
+    </div>`;
+  return c;
+}
+function tweak(){ const i=document.getElementById('msgInput'); i.value='Please tweak this — '; i.focus(); }
+
+// ── Send ───────────────────────────────────────────────────────────────────
+async function send(){
+  const inp=document.getElementById('msgInput'), text=inp.value.trim();
+  if(!text||busy) return;
+  if(!configState['GROQ_API_KEY']?.set){
+    showToast('⚠️ Groq API Key not set. Open ⚙️ Settings first.','error');
+    return;
+  }
+  inp.value=''; resize(inp); busy=true; document.getElementById('sendBtn').disabled=true;
+  addMsg('user',text); chatHistory.push({role:'user',content:text}); showTyping();
+  try {
+    const groqKey = await getGroqKey();
+    const reply = await callGroq(groqKey);
+    hideTyping();
+    const p=parseReply(reply);
+    if(p.hasPost){
+      const pid=Date.now().toString();
+      postData={id:pid,caption:p.caption,imageUrl:null,videoUrl:null,mediaType};
+      addMsg('ai',p.message,postData);
+      if(mediaType==='video'){
+        genVideo(p.imagePrompt,pid);
+      } else {
+        genImage(p.imagePrompt,pid);
+      }
+    } else addMsg('ai',reply);
+    chatHistory.push({role:'assistant',content:reply});
+  } catch(e){ hideTyping(); addMsg('ai','❌ Error: '+e.message); }
+  busy=false; document.getElementById('sendBtn').disabled=false;
+}
+
+// Get Groq key from server (we don't store it client-side)
+async function getGroqKey(){
+  // We call our own backend for AI generation to keep keys server-side
+  // But Groq is called from the client currently — this keeps compatibility
+  // while the server holds the source of truth
+  // For full security, route through POST /ai/generate on the server
+  const res = await fetch(`${API}/config`);
+  const cfg = await res.json();
+  if(!cfg['GROQ_API_KEY']?.set) throw new Error('Groq API key not configured on server');
+  // Note: in a production app, you'd call a /generate endpoint instead
+  // of exposing the raw key. For this build we call Groq directly.
+  return null; // will use server proxy below
+}
+
+// ── Groq (via server proxy to keep keys secure) ───────────────────────────
+async function callGroq(){
+  const sys=`You are PostCraft AI, an expert social media content creator.
+When the user describes a post idea respond EXACTLY like this:
+---POST---
+MESSAGE: [Short friendly note to user]
+CAPTION: [Full Instagram caption with emojis and hashtags]
+IMAGE_PROMPT: [Detailed AI image/video generation prompt — describe style, lighting, colors, mood, composition, movement if video]
+---END---
+For tweaks regenerate in the same format. For general chat respond normally without the ---POST--- block.`;
+
+  const res=await fetch(`${API}/ai/generate`,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({messages:[{role:'system',content:sys},...chatHistory],mediaType})
+  });
+  if(!res.ok){const e=await res.json();throw new Error(e.error||'AI generation failed');}
+  return (await res.json()).content;
+}
+
+function parseReply(txt){
+  const m=txt.match(/---POST---([\s\S]*?)---END---/); if(!m) return {hasPost:false};
+  const b=m[1];
+  const msg =(b.match(/MESSAGE:\s*([\s\S]*?)(?=CAPTION:)/)||[])[1]?.trim()||"Here's your post!";
+  const cap =(b.match(/CAPTION:\s*([\s\S]*?)(?=IMAGE_PROMPT:)/)||[])[1]?.trim()||'';
+  const imgp=(b.match(/IMAGE_PROMPT:\s*([\s\S]*?)$/)||[])[1]?.trim()||'Beautiful social media content';
+  return {hasPost:true,message:msg,caption:cap,imagePrompt:imgp};
+}
+
+// ── Image Generation (fal.ai via server) ──────────────────────────────────
+async function genImage(prompt, pid){
+  try {
+    const res=await fetch(`${API}/media/image`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt:`${prompt}, ${imgStyle}, Instagram post, square format`})
+    });
+    if(!res.ok){const e=await res.json();throw new Error(e.error||'Image generation failed');}
+    const {url}=await res.json();
+    const w=document.getElementById(`media_${pid}`);
+    if(w) w.innerHTML=`<img src="${url}" alt="Generated"><span class="media-badge">IMAGE</span>`;
+    if(postData&&postData.id===pid){ postData.imageUrl=url; }
+    const btn=document.getElementById(`abtn_${pid}`); if(btn) btn.disabled=false;
+  } catch(e){
+    const w=document.getElementById(`media_${pid}`);
+    if(w) w.innerHTML=`<div class="iloading" style="color:var(--accent2)">❌ ${e.message}</div>`;
+    showToast('Image failed: '+e.message,'error');
+  }
+}
+
+// ── Video Generation (fal.ai via server) ──────────────────────────────────
+async function genVideo(prompt, pid){
+  try {
+    showToast('🎬 Generating video — this takes 30-90s…','');
+    const res=await fetch(`${API}/video/generate`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt:`${prompt}, ${imgStyle}`,mode:'text'})
+    });
+    if(!res.ok){const e=await res.json();throw new Error(e.error||'Video generation failed');}
+    const {videoUrl}=await res.json();
+    const w=document.getElementById(`media_${pid}`);
+    if(w) w.innerHTML=`<video src="${videoUrl}" autoplay loop muted playsinline></video><span class="media-badge">REEL</span>`;
+    if(postData&&postData.id===pid){ postData.videoUrl=videoUrl; }
+    const btn=document.getElementById(`abtn_${pid}`); if(btn) btn.disabled=false;
+    showToast('🎬 Video ready!','success');
+  } catch(e){
+    const w=document.getElementById(`media_${pid}`);
+    if(w) w.innerHTML=`<div class="iloading" style="color:var(--accent2)">❌ ${e.message}</div>`;
+    showToast('Video failed: '+e.message,'error');
+  }
+}
+
+// ── Approve & Post ────────────────────────────────────────────────────────
+function approve(pid){
+  if(!postData){ showToast('❌ No post data','error'); return; }
+  const mediaReady = mediaType==='video' ? postData.videoUrl : postData.imageUrl;
+  if(!mediaReady){ showToast('❌ Media not ready yet','error'); return; }
+
+  if(schedOn){
+    const v=document.getElementById('schedTime').value;
+    const diff=new Date(v)-Date.now();
+    if(diff<=0){showToast('⚠️ Pick a future time!','error');return;}
+    document.getElementById('c-icon').textContent='📅';
+    document.getElementById('c-title').textContent='Schedule this post?';
+    document.getElementById('c-desc').textContent=`Will post on ${new Date(v).toLocaleString()}`;
+    document.getElementById('c-btn').textContent='📅 Schedule';
+  } else {
+    document.getElementById('c-icon').textContent= mediaType==='video'?'🎬':'📸';
+    document.getElementById('c-title').textContent='Publish now?';
+    document.getElementById('c-desc').textContent='This will publish your AI-generated post to selected platforms.';
+    document.getElementById('c-btn').textContent='🚀 Post Now';
+  }
+  document.getElementById('ov-confirm').classList.add('show');
+}
+
+async function doPost(){
+  closeOv('ov-confirm');
+  const platforms = Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(el=>el.value);
+  if(platforms.length===0){showToast('⚠️ Select at least one platform','error');return;}
+
+  const captions = { instagram: postData.caption, linkedin: postData.caption, twitter: postData.caption };
+
+  if(schedOn){
+    const v=document.getElementById('schedTime').value;
+    const runAt=new Date(v).getTime();
+    if(runAt<=Date.now()){showToast('⚠️ Pick a future time!','error');return;}
+    try{
+      const res=await fetch(`${API}/schedule`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({runAt,platforms,imageUrl:postData.imageUrl,videoUrl:postData.videoUrl,captions,mediaType})
+      });
+      const d=await res.json();
+      if(d.error) throw new Error(d.error);
+      showToast('📅 Scheduled successfully!','success');
+      addMsg('ai',`📅 Scheduled for **${new Date(runAt).toLocaleString()}**. The server will post it automatically.`);
+    }catch(e){showToast('❌ '+e.message,'error');}
+  } else {
+    await publishNow();
+  }
+}
+
+async function publishNow(){
+  showToast('📤 Publishing…','');
+  const platforms = Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(el=>el.value);
+  try{
+    const res=await fetch(`${API}/publish`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        platforms,
+        imageUrl:postData.imageUrl,
+        videoUrl:postData.videoUrl,
+        captions:{instagram:postData.caption,linkedin:postData.caption,twitter:postData.caption},
+        mediaType
+      })
+    });
+    const d=await res.json();
+    if(d.error) throw new Error(d.error);
+    const posted=d.posted||platforms;
+    const failed=d.failed||[];
+    showToast(`🎉 Posted to: ${posted.join(', ')}${failed.length?' | Failed: '+failed.join(', '):''}`, failed.length?'warn':'success');
+    addMsg('ai',`🎉 **Published to ${posted.join(', ')}!**${failed.length?'\n⚠️ Failed: '+failed.join(', '):''}`);
+  }catch(e){ showToast('❌ '+e.message,'error'); }
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),5000);
+}
+</script>
+</body>
+</html>
