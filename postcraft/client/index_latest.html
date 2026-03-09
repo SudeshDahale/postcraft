@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostCraft AI — Social Media Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #13131a; --surface2: #1c1c28;
+    --border: #2a2a3d; --accent: #6c63ff; --accent2: #ff6b9d;
+    --accent3: #00d4aa; --text: #e8e8f0; --text-muted: #7070a0;
+    --glow: rgba(108,99,255,0.15);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; height:100vh; display:flex; overflow:hidden; }
+
+  /* Sidebar */
+  .sidebar { width:280px; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:18px 13px; gap:5px; flex-shrink:0; overflow-y:auto; }
+  .sidebar::-webkit-scrollbar { width:3px; }
+  .sidebar::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  .logo { font-family:'Syne',sans-serif; font-size:19px; font-weight:800; padding:4px 6px 14px; display:flex; align-items:center; gap:9px; }
+  .logo-icon { width:30px; height:30px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; }
+  .new-btn { background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; color:white; padding:10px 14px; border-radius:11px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; cursor:pointer; display:flex; align-items:center; gap:7px; transition:opacity 0.2s; margin-bottom:4px; }
+  .new-btn:hover { opacity:0.88; }
+  .slabel { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-muted); padding:7px 6px 2px; }
+  .platform-badge { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 11px; display:flex; align-items:center; gap:9px; font-size:13px; font-weight:500; }
+  .insta-icon { width:26px; height:26px; background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .dot { width:7px; height:7px; background:var(--accent3); border-radius:50%; box-shadow:0 0 6px var(--accent3); animation:pulse 2s infinite; margin-left:auto; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Style grid */
+  .style-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .sbtn { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 5px; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:10px; color:var(--text-muted); text-align:center; transition:all 0.15s; }
+  .sbtn:hover { border-color:var(--accent); color:var(--text); }
+  .sbtn.active { border-color:var(--accent); color:var(--accent); background:rgba(108,99,255,0.1); }
+  .semoji { font-size:15px; display:block; margin-bottom:2px; }
+
+  /* Schedule */
+  .sched-row { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:9px 11px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; transition:border-color 0.2s; }
+  .sched-row:hover { border-color:var(--accent); }
+  .pill { width:32px; height:18px; background:var(--border); border-radius:9px; position:relative; transition:background 0.2s; flex-shrink:0; }
+  .pill.on { background:var(--accent); }
+  .pill::after { content:''; position:absolute; width:12px; height:12px; background:white; border-radius:50%; top:3px; left:3px; transition:left 0.2s; }
+  .pill.on::after { left:17px; }
+  .sched-body { display:none; flex-direction:column; gap:5px; padding:1px 0 0; }
+  .sched-body.show { display:flex; }
+  .dt-inp { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:12px; outline:none; transition:border-color 0.2s; color-scheme:dark; }
+  .dt-inp:focus { border-color:var(--accent); }
+  .countdown { font-size:11px; color:var(--accent); text-align:center; padding:5px 8px; background:rgba(108,99,255,0.08); border-radius:6px; display:none; }
+  .countdown.show { display:block; }
+  .q-item { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; display:flex; align-items:center; gap:7px; font-size:11px; }
+  .q-cancel { margin-left:auto; background:none; border:none; color:var(--accent2); cursor:pointer; font-size:13px; padding:0; line-height:1; }
+
+  /* Config */
+  .config-sec { margin-top:auto; border-top:1px solid var(--border); padding-top:11px; }
+  .cinp { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 10px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:12px; margin-bottom:5px; outline:none; transition:border-color 0.2s; }
+  .cinp::placeholder { color:var(--text-muted); }
+  .cinp:focus { border-color:var(--accent); }
+  .btn-token { width:100%; background:rgba(108,99,255,0.1); border:1px solid rgba(108,99,255,0.35); color:var(--accent); padding:8px; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px; cursor:pointer; transition:all 0.2s; margin-bottom:5px; }
+  .btn-token:hover { background:rgba(108,99,255,0.2); }
+  .btn-save { width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:8px; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px; cursor:pointer; transition:all 0.2s; }
+  .btn-save:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* Main */
+  .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  .topbar { padding:13px 26px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--surface); }
+  .topbar-title { font-family:'Syne',sans-serif; font-size:14px; font-weight:700; color:var(--text-muted); }
+  .chat-area { flex:1; overflow-y:auto; padding:26px; display:flex; flex-direction:column; gap:16px; scroll-behavior:smooth; }
+  .chat-area::-webkit-scrollbar { width:4px; }
+  .chat-area::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+  /* Welcome */
+  .welcome { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center; gap:13px; animation:fadeIn 0.5s; }
+  .w-icon { width:64px; height:64px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 0 40px var(--glow); }
+  .welcome h1 { font-family:'Syne',sans-serif; font-size:24px; font-weight:800; background:linear-gradient(135deg,var(--text),var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .welcome p { color:var(--text-muted); font-size:14px; max-width:360px; line-height:1.65; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:4px; }
+  .chip { background:var(--surface2); border:1px solid var(--border); border-radius:20px; padding:6px 13px; font-size:12px; cursor:pointer; transition:all 0.15s; color:var(--text-muted); }
+  .chip:hover { border-color:var(--accent); color:var(--text); background:rgba(108,99,255,0.08); }
+
+  /* Messages */
+  .msg { display:flex; gap:9px; animation:slideUp 0.22s ease; max-width:800px; }
+  .msg.user { flex-direction:row-reverse; align-self:flex-end; }
+  .msg.ai { align-self:flex-start; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .av { width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; margin-top:3px; }
+  .av.ai { background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+  .av.user { background:var(--surface2); border:1px solid var(--border); }
+  .bub { padding:11px 14px; border-radius:14px; font-size:13px; line-height:1.7; max-width:560px; border:1px solid var(--border); }
+  .bub.user { background:#1e1e35; border-top-right-radius:3px; }
+  .bub.ai { background:#161622; border-top-left-radius:3px; }
+
+  /* Post card */
+  .pcard { background:var(--surface2); border:1px solid var(--border); border-radius:13px; overflow:hidden; margin-top:9px; max-width:340px; }
+  .pcard-hdr { display:flex; align-items:center; gap:7px; padding:9px 11px; border-bottom:1px solid var(--border); font-size:11px; font-weight:600; }
+  .pcard-img { width:100%; aspect-ratio:1; background:var(--surface); display:flex; align-items:center; justify-content:center; }
+  .pcard-img img { width:100%; height:100%; object-fit:cover; }
+  .iloading { display:flex; flex-direction:column; align-items:center; gap:7px; color:var(--text-muted); font-size:11px; }
+  .spin { width:26px; height:26px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .pcap { padding:10px 11px; font-size:11px; line-height:1.6; white-space:pre-wrap; max-height:100px; overflow-y:auto; color:var(--text); }
+  .pcard-btns { display:flex; gap:6px; padding:9px 11px; border-top:1px solid var(--border); }
+  .pbtn { padding:7px 12px; border-radius:7px; font-family:'DM Sans',sans-serif; font-size:11px; font-weight:500; cursor:pointer; border:none; transition:all 0.15s; display:flex; align-items:center; gap:4px; }
+  .pbtn-approve { background:linear-gradient(135deg,var(--accent3),#00a882); color:white; flex:1; }
+  .pbtn-approve:hover { opacity:0.88; }
+  .pbtn-approve:disabled { opacity:0.4; cursor:not-allowed; }
+  .pbtn-tweak { background:var(--surface); border:1px solid var(--border); color:var(--text-muted); }
+  .pbtn-tweak:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* Typing */
+  .typing { display:flex; gap:4px; align-items:center; }
+  .typing span { width:6px; height:6px; background:var(--text-muted); border-radius:50%; animation:bop 1.2s infinite; }
+  .typing span:nth-child(2){animation-delay:0.2s} .typing span:nth-child(3){animation-delay:0.4s}
+  @keyframes bop { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+  /* Input */
+  .input-area { padding:12px 26px 18px; border-top:1px solid var(--border); }
+  .input-wrap { background:var(--surface); border:1px solid var(--border); border-radius:13px; display:flex; align-items:flex-end; gap:9px; padding:9px 12px; transition:border-color 0.2s,box-shadow 0.2s; }
+  .input-wrap:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--glow); }
+  #msgInput { flex:1; background:none; border:none; color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; resize:none; outline:none; max-height:100px; line-height:1.6; }
+  #msgInput::placeholder { color:var(--text-muted); }
+  .send-btn { width:34px; height:34px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; border-radius:8px; cursor:pointer; color:white; font-size:14px; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:opacity 0.2s; }
+  .send-btn:hover { opacity:0.88; }
+  .send-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .hint { font-size:11px; color:var(--text-muted); text-align:center; margin-top:7px; }
+
+  /* Toast */
+  .toast { position:fixed; bottom:26px; right:26px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:11px 16px; font-size:13px; display:flex; align-items:center; gap:7px; transform:translateY(65px); opacity:0; transition:all 0.3s; z-index:1000; max-width:290px; }
+  .toast.show { transform:translateY(0); opacity:1; }
+  .toast.success { border-color:var(--accent3); }
+  .toast.error { border-color:var(--accent2); }
+
+  /* Overlays / Modals */
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,0.72); display:flex; align-items:center; justify-content:center; z-index:500; opacity:0; pointer-events:none; transition:opacity 0.22s; backdrop-filter:blur(4px); }
+  .overlay.show { opacity:1; pointer-events:all; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:17px; padding:26px; max-width:390px; width:90%; text-align:center; animation:slideUp 0.22s; }
+  .modal h2 { font-family:'Syne',sans-serif; font-size:19px; margin-bottom:7px; }
+  .modal p { color:var(--text-muted); font-size:13px; line-height:1.6; margin-bottom:18px; }
+  .modal-acts { display:flex; gap:7px; }
+  .m-cancel { flex:1; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:10px; border-radius:9px; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:13px; }
+  .m-ok { flex:1; background:linear-gradient(135deg,#f09433,#dc2743,#bc1888); border:none; color:white; padding:10px; border-radius:9px; cursor:pointer; font-family:'DM Sans',sans-serif; font-weight:600; font-size:13px; transition:opacity 0.2s; }
+  .m-ok:hover { opacity:0.88; }
+  .m-ok:disabled { opacity:0.5; cursor:not-allowed; }
+  .m-ok.purple { background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+
+  /* Token modal extra */
+  .tmodal { max-width:430px; text-align:left; }
+  .tmodal h2,.tmodal p { text-align:center; }
+  .flabel { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:4px; }
+  .fgroup { margin-bottom:9px; }
+  .tok-status { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:9px 11px; font-size:12px; display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .tok-status.good { border-color:var(--accent3); }
+  .tok-status.bad  { border-color:var(--accent2); }
+  .ebadge { font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; background:rgba(0,212,170,0.15); color:var(--accent3); }
+  .ebadge.bad { background:rgba(255,107,157,0.15); color:var(--accent2); }
+  .tip { background:var(--surface2); border-radius:7px; padding:9px 11px; font-size:11px; color:var(--text-muted); line-height:1.6; margin-bottom:14px; }
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="logo"><div class="logo-icon">✦</div>PostCraft AI</div>
+  <button class="new-btn" onclick="newChat()">✦ New Post</button>
+
+  <div class="slabel">Platform</div>
+  <div class="platform-badge">
+    <div class="insta-icon">📸</div>
+    <div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
+      <label><input type="checkbox" value="instagram" checked> Instagram</label>
+      <label><input type="checkbox" value="linkedin"> LinkedIn</label>
+      <label><input type="checkbox" value="twitter"> Twitter (X)</label>
+</div>
+      <div style="font-size:11px;color:var(--text-muted)">Business Account</div>
+    </div>
+    <div class="dot"></div>
+  </div>
+
+  <div class="slabel">Image Style</div>
+  <div class="style-grid">
+    <div class="sbtn active" onclick="setStyle(this,'photorealistic, professional photography, high detail')"><span class="semoji">📷</span>Realistic</div>
+    <div class="sbtn" onclick="setStyle(this,'cartoon illustration, vibrant, fun, digital art')"><span class="semoji">🎨</span>Cartoon</div>
+    <div class="sbtn" onclick="setStyle(this,'minimalist, clean, flat design, elegant')"><span class="semoji">◻️</span>Minimal</div>
+    <div class="sbtn" onclick="setStyle(this,'cinematic, moody lighting, film grain, dark')"><span class="semoji">🎬</span>Cinematic</div>
+    <div class="sbtn" onclick="setStyle(this,'watercolor painting, soft, artistic, dreamy')"><span class="semoji">🖌️</span>Watercolor</div>
+    <div class="sbtn" onclick="setStyle(this,'3D render, studio lighting, glossy, product shot')"><span class="semoji">💎</span>3D Render</div>
+  </div>
+
+  <div class="slabel">Image Quality</div>
+  <div class="style-grid" style="grid-template-columns:1fr 1fr 1fr;">
+    <div class="sbtn" onclick="setQuality(this,'low')" id="q-low"><span class="semoji">⚡</span>Low<div style="font-size:9px;color:var(--accent3);margin-top:2px">₹0.92</div></div>
+    <div class="sbtn active" onclick="setQuality(this,'medium')" id="q-medium"><span class="semoji">✦</span>Medium<div style="font-size:9px;color:var(--accent3);margin-top:2px">₹3.68</div></div>
+    <div class="sbtn" onclick="setQuality(this,'high')" id="q-high"><span class="semoji">💎</span>High<div style="font-size:9px;color:var(--accent3);margin-top:2px">₹15.64</div></div>
+  </div>
+
+  <div class="slabel">Video Quality</div>
+  <div class="style-grid" style="grid-template-columns:1fr 1fr 1fr;">
+    <div class="sbtn" onclick="setVideoQuality(this,'standard')" id="vq-standard"><span class="semoji">⚡</span>Standard<div style="font-size:9px;color:var(--accent3);margin-top:2px">₹20.7</div></div>
+    <div class="sbtn active" onclick="setVideoQuality(this,'quality')" id="vq-quality"><span class="semoji">✦</span>Quality<div style="font-size:9px;color:var(--accent3);margin-top:2px">₹32.2</div></div>
+    <div class="sbtn" onclick="setVideoQuality(this,'pro')" id="vq-pro"><span class="semoji">💎</span>Pro<div style="font-size:9px;color:var(--accent3);margin-top:2px">₹43.7</div></div>
+  </div>
+
+  <div class="slabel">Video Duration</div>
+  <div class="style-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="sbtn active" onclick="setVideoDuration(this,'5')" id="vd-5"><span class="semoji">⚡</span>5 sec<div style="font-size:9px;color:var(--text-muted);margin-top:2px">cheaper</div></div>
+    <div class="sbtn" onclick="setVideoDuration(this,'10')" id="vd-10"><span class="semoji">🎬</span>10 sec<div style="font-size:9px;color:var(--text-muted);margin-top:2px">2× cost</div></div>
+  </div>
+
+  <div class="slabel">Aspect Ratio</div>
+  <div class="style-grid" style="grid-template-columns:1fr 1fr 1fr;">
+    <div class="sbtn active" onclick="setVideoRatio(this,'9:16')" id="vr-916"><span class="semoji">📱</span>9:16<div style="font-size:9px;color:var(--text-muted);margin-top:2px">Reels</div></div>
+    <div class="sbtn" onclick="setVideoRatio(this,'1:1')" id="vr-11"><span class="semoji">⬛</span>1:1<div style="font-size:9px;color:var(--text-muted);margin-top:2px">Feed</div></div>
+    <div class="sbtn" onclick="setVideoRatio(this,'16:9')" id="vr-169"><span class="semoji">🖥️</span>16:9<div style="font-size:9px;color:var(--text-muted);margin-top:2px">Wide</div></div>
+  </div>
+
+  <div class="slabel">Schedule</div>
+  <div class="sched-row" onclick="toggleSched()">
+    <div style="font-size:12px;font-weight:500">📅 Schedule for later</div>
+    <div class="pill" id="schedPill"></div>
+  </div>
+  <div class="sched-body" id="schedBody">
+    <input class="dt-inp" type="datetime-local" id="schedTime" oninput="updateCd()">
+    <div class="countdown" id="cdBar"></div>
+  </div>
+  <div id="queuedList" style="display:flex;flex-direction:column;gap:4px;margin-top:2px"></div>
+
+  <div class="slabel">Dev Tools</div>
+  <div class="sched-row" onclick="toggleTestMode()" id="testModeRow">
+    <div style="font-size:12px;font-weight:500">🧪 Test Mode (skip AI generation)</div>
+    <div class="pill" id="testPill"></div>
+  </div>
+  <div id="testModeInfo" style="display:none;font-size:10px;color:var(--accent);background:rgba(108,99,255,0.08);border-radius:7px;padding:7px 9px;line-height:1.6;">
+    Uses sample image &amp; video URLs to test the full publish pipeline without spending API credits.
+  </div>
+
+  <div class="config-sec">
+    <div class="slabel" style="padding-top:0">API Keys</div>
+    <input class="cinp" id="k-groq"    type="password" placeholder="Groq API Key">
+    <input class="cinp" id="k-openai"  type="password" placeholder="OpenAI API Key">
+    <input class="cinp" id="k-fal"     type="password" placeholder="fal.ai API Key (videos only)">
+    <input class="cinp" id="k-token"   type="password" placeholder="Instagram Access Token">
+    <input class="cinp" id="k-account" type="text"     placeholder="Instagram Account ID">
+    <button class="btn-token" onclick="openTokModal()">🔑 Get 60-Day Token</button>
+    <button class="btn-save"  onclick="saveConfig()">💾 Save Configuration</button>
+  </div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">Social Media Agent</div>
+    <div style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-muted)">
+      <div class="dot"></div>AI Ready
+    </div>
+  </div>
+
+  <div class="chat-area" id="chatArea">
+    <div class="welcome" id="welcome">
+      <div class="w-icon">✦</div>
+      <h1>Create. Refine. Publish.</h1>
+      <p>Describe your post idea — I'll write the caption and generate an AI image for Instagram.</p>
+      <div class="chips">
+        <div class="chip" onclick="useChip(this)">🌿 Promote an eco-friendly product</div>
+        <div class="chip" onclick="useChip(this)">🎉 Announce a flash sale</div>
+        <div class="chip" onclick="useChip(this)">✨ Share a motivational quote</div>
+        <div class="chip" onclick="useChip(this)">🍕 Showcase a new dish</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="msgInput" placeholder="Describe your post idea…" rows="1"
+        onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="send()">➤</button>
+    </div>
+    <div class="hint">Enter to send · Shift+Enter for new line</div>
+  </div>
+</main>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- Confirm Post -->
+<div class="overlay" id="ov-confirm">
+  <div class="modal">
+    <div style="font-size:36px;margin-bottom:10px" id="c-icon">📸</div>
+    <h2 id="c-title">Post to Instagram?</h2>
+    <p id="c-desc">This will publish your AI-generated post to your Instagram Business account.</p>
+    <div class="modal-acts">
+      <button class="m-cancel" onclick="closeOv('ov-confirm')">Cancel</button>
+      <button class="m-ok" id="c-btn" onclick="doPost()">🚀 Post Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scheduled OK -->
+<div class="overlay" id="ov-sched">
+  <div class="modal">
+    <div style="font-size:36px;margin-bottom:10px">📅</div>
+    <h2>Post Scheduled!</h2>
+    <p id="sched-msg">Your post will go live automatically. Keep this tab open!</p>
+    <div class="modal-acts">
+      <button class="m-ok purple" style="flex:1" onclick="closeOv('ov-sched')">✅ Got it!</button>
+    </div>
+  </div>
+</div>
+
+<!-- Token Exchange -->
+<div class="overlay" id="ov-token">
+  <div class="modal tmodal">
+    <div style="font-size:34px;margin-bottom:10px;text-align:center">🔑</div>
+    <h2>60-Day Token</h2>
+    <p>Exchange your short-lived token for one that lasts 60 days. Only sent to Meta's API.</p>
+
+    <div class="tok-status" id="tokBar">
+      <span id="tokTxt">Paste your current token below</span>
+      <span class="ebadge" id="tokBadge">–</span>
+    </div>
+
+    <div class="fgroup">
+      <div class="flabel">Current Access Token</div>
+      <input class="cinp" id="tm-tok" type="password" placeholder="Short-lived token" style="margin-bottom:0">
+    </div>
+    <div class="fgroup">
+      <div class="flabel">Meta App ID</div>
+      <input class="cinp" id="tm-aid" type="text" placeholder="e.g. 1234567890" style="margin-bottom:0">
+    </div>
+    <div class="fgroup">
+      <div class="flabel">Meta App Secret</div>
+      <input class="cinp" id="tm-sec" type="password" placeholder="From Meta dashboard → Settings → Basic" style="margin-bottom:0">
+    </div>
+    <div class="tip">📍 Find App ID &amp; Secret at <strong>developers.facebook.com</strong> → Your App → Settings → Basic</div>
+    <div class="modal-acts">
+      <button class="m-cancel" onclick="closeOv('ov-token')">Cancel</button>
+      <button class="m-ok purple" id="exBtn" onclick="doExchange()">🔄 Exchange</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+const cfg = { groq:'', openai:'', fal:'', token:'', accountId:'' };
+let imgStyle = 'photorealistic, professional photography, high detail';
+let imgQuality = 'medium';
+let videoQuality = 'quality'; // default: Kling 2.6 Standard
+let videoDuration = '5';      // seconds
+let videoRatio = '9:16';      // default: vertical reels
+let schedOn = false, cdTimer = null;
+let testMode = false;
+const TEST_IMAGE_URL = "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=1080&q=80";
+const TEST_VIDEO_URL = "https://www.w3schools.com/html/mov_bbb.mp4";
+
+function toggleTestMode() {
+  testMode = !testMode;
+  document.getElementById('testPill').classList.toggle('on', testMode);
+  document.getElementById('testModeInfo').style.display = testMode ? 'block' : 'none';
+  showToast(testMode ? '🧪 Test Mode ON — AI generation skipped' : '🧪 Test Mode OFF', '');
+}
+let chatHistory = [], postData = null, busy = false;
+let queued = [];
+
+// ── Config ────────────────────────────────────────────────────────────────
+async function saveConfig() {
+
+  cfg.groq      = document.getElementById('k-groq').value.trim();
+  cfg.openai    = document.getElementById('k-openai').value.trim();
+  cfg.fal       = document.getElementById('k-fal').value.trim();
+  cfg.token     = document.getElementById('k-token').value.trim();
+  cfg.accountId = document.getElementById('k-account').value.trim();
+
+  localStorage.setItem("postcraft_config", JSON.stringify(cfg));
+
+  // FIX: push the token to the server so scheduled posts work
+  // even after the browser is closed (server needs the token in memory)
+  if (cfg.token) {
+    try {
+      await fetch("http://localhost:5000/save-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: cfg.token, accountId: cfg.accountId })
+      });
+      showToast('✅ Config saved & synced to server!', 'success');
+    } catch {
+      showToast('✅ Config saved (server offline — token not synced)', 'success');
+    }
+  } else {
+    showToast('✅ Configuration saved!', 'success');
+  }
+
+}
+
+// ── Style ─────────────────────────────────────────────────────────────────
+function setStyle(el, style) {
+  document.querySelectorAll('.style-grid:first-of-type .sbtn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  imgStyle = style;
+}
+
+// ── Quality ───────────────────────────────────────────────────────────────
+function setQuality(el, quality) {
+  document.querySelectorAll('#q-low,#q-medium,#q-high').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  imgQuality = quality;
+  const costs = { low:'₹0.92', medium:'₹3.68', high:'₹15.64' };
+  showToast(`Image quality set to ${quality} (${costs[quality]} per image)`, '');
+}
+
+// ── Video Quality ─────────────────────────────────────────────────────────
+const VIDEO_MODELS = {
+  standard: {
+    id: 'fal-ai/kling-video/v1.6/standard/text-to-video',
+    label: '⚡ Standard',
+    cost: '₹20.7',
+    hint: 'Kling 1.6 Standard · ~2 min'
+  },
+  quality: {
+    id: 'fal-ai/kling-video/v2.6/standard/text-to-video',
+    label: '✦ Quality',
+    cost: '₹32.2',
+    hint: 'Kling 2.6 Standard · ~3 min'
+  },
+  pro: {
+    id: 'fal-ai/kling-video/v1.6/pro/text-to-video',
+    label: '💎 Pro',
+    cost: '₹43.7',
+    hint: 'Kling 1.6 Pro · ~3 min'
+  }
+};
+
+function setVideoQuality(el, quality) {
+  document.querySelectorAll('#vq-standard,#vq-quality,#vq-pro').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  videoQuality = quality;
+  const m = VIDEO_MODELS[quality];
+  showToast(`Video: ${m.label} (${m.cost} per 5s reel)`, '');
+}
+
+function setVideoDuration(el, dur) {
+  document.querySelectorAll('#vd-5,#vd-10').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  videoDuration = dur;
+  showToast(`Video duration: ${dur} seconds`, '');
+}
+
+function setVideoRatio(el, ratio) {
+  document.querySelectorAll('#vr-916,#vr-11,#vr-169').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  videoRatio = ratio;
+  const labels = { '9:16': 'Vertical (Reels)', '1:1': 'Square (Feed)', '16:9': 'Widescreen' };
+  showToast(`Aspect ratio: ${labels[ratio]}`, '');
+}
+
+// ── Schedule ──────────────────────────────────────────────────────────────
+function toggleSched() {
+  schedOn = !schedOn;
+  document.getElementById('schedPill').classList.toggle('on', schedOn);
+  document.getElementById('schedBody').classList.toggle('show', schedOn);
+  if (schedOn) { const d=new Date(Date.now()+3600000); d.setSeconds(0); document.getElementById('schedTime').value=d.toISOString().slice(0,16); startCd(); }
+  else stopCd();
+}
+function startCd() { stopCd(); cdTimer=setInterval(updateCd,1000); updateCd(); }
+function stopCd()  { clearInterval(cdTimer); document.getElementById('cdBar').classList.remove('show'); }
+function updateCd() {
+  const v=document.getElementById('schedTime').value, bar=document.getElementById('cdBar');
+  if (!v) return;
+  const d=new Date(v)-Date.now();
+  if (d<=0) { bar.textContent='⚠️ Pick a future time'; bar.classList.add('show'); return; }
+  const h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000),s=Math.floor((d%60000)/1000);
+  bar.textContent=`⏱ Posts in ${h>0?h+'h ':''}${m}m ${s}s`; bar.classList.add('show');
+}
+function renderQueue() {
+  document.getElementById('queuedList').innerHTML = queued.map(q=>`
+    <div class="q-item">
+      <span>📅</span>
+      <div>
+        <div style="color:var(--accent);font-size:10px;font-weight:600">${new Date(q.time).toLocaleString()}</div>
+        <div style="color:var(--text-muted);font-size:10px">Instagram</div>
+      </div>
+      <button class="q-cancel" onclick="cancelQ('${q.id}')">✕</button>
+    </div>`).join('');
+}
+function cancelQ(id) {
+  const i=queued.findIndex(q=>q.id===id);
+  if(i!==-1){clearTimeout(queued[i].tid);queued.splice(i,1);renderQueue();showToast('🗑 Cancelled','');}
+}
+
+// ── Overlays ──────────────────────────────────────────────────────────────
+function closeOv(id) { document.getElementById(id).classList.remove('show'); }
+
+// ── Token Modal ───────────────────────────────────────────────────────────
+function openTokModal() {
+  const tok = document.getElementById('k-token').value.trim();
+  if (tok) { document.getElementById('tm-tok').value = tok; checkTok(tok); }
+  document.getElementById('ov-token').classList.add('show');
+}
+async function checkTok(tok) {
+  const bar=document.getElementById('tokBar'),txt=document.getElementById('tokTxt'),badge=document.getElementById('tokBadge');
+  txt.textContent='🔍 Checking…'; badge.textContent='…';
+  try {
+    const r=await fetch(`https://graph.facebook.com/debug_token?input_token=${tok}&access_token=${tok}`);
+    const d=await r.json();
+    if(d.data?.expires_at && d.data.expires_at!==0){
+      const days=Math.round((new Date(d.data.expires_at*1000)-Date.now())/86400000);
+      if(days>0){txt.textContent='✅ Token is active';badge.textContent=`${days}d left`;badge.className='ebadge';bar.className='tok-status good';}
+      else{txt.textContent='❌ Token expired';badge.textContent='Expired';badge.className='ebadge bad';bar.className='tok-status bad';}
+    } else {txt.textContent='⚡ Short-lived (~1hr)';badge.textContent='~1hr';badge.className='ebadge bad';bar.className='tok-status bad';}
+  } catch { txt.textContent='⚡ Short-lived (~1hr)';badge.textContent='~1hr';badge.className='ebadge bad';bar.className='tok-status bad'; }
+}
+async function doExchange() {
+  const tok=document.getElementById('tm-tok').value.trim();
+  const aid=document.getElementById('tm-aid').value.trim();
+  const sec=document.getElementById('tm-sec').value.trim();
+  if(!tok||!aid||!sec){showToast('⚠️ Fill in all three fields','error');return;}
+  const btn=document.getElementById('exBtn');
+  btn.textContent='⏳…'; btn.disabled=true;
+  try {
+    const r=await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${aid}&client_secret=${sec}&fb_exchange_token=${tok}`);
+    const d=await r.json();
+    if(d.access_token){
+      const days=Math.round((d.expires_in||5184000)/86400);
+      document.getElementById('k-token').value=d.access_token;
+      cfg.token=d.access_token;
+      closeOv('ov-token');
+      showToast(`✅ Token valid for ${days} days!`,'success');
+      addMsg('ai',`🔑 Token upgraded! Valid for **${days} days**. No need to refresh until then.`);
+    } else throw new Error(d.error?.message||'Exchange failed — check your App ID and Secret');
+  } catch(e){showToast('❌ '+e.message,'error');}
+  finally{btn.textContent='🔄 Exchange';btn.disabled=false;}
+}
+
+// ── Chat UI ───────────────────────────────────────────────────────────────
+function useChip(el){ const i=document.getElementById('msgInput'); i.value=el.innerText.replace(/^\S+\s/,''); i.focus(); resize(i); }
+function resize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,105)+'px'; }
+function onKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+function newChat(){
+  chatHistory=[]; postData=null;
+  document.getElementById('chatArea').innerHTML=`<div class="welcome" id="welcome">
+    <div class="w-icon">✦</div><h1>Create. Refine. Publish.</h1>
+    <p>Describe your post idea — I'll write the caption and generate an AI image for Instagram.</p>
+    <div class="chips">
+      <div class="chip" onclick="useChip(this)">🌿 Promote an eco-friendly product</div>
+      <div class="chip" onclick="useChip(this)">🎉 Announce a flash sale</div>
+      <div class="chip" onclick="useChip(this)">✨ Share a motivational quote</div>
+      <div class="chip" onclick="useChip(this)">🍕 Showcase a new dish</div>
+    </div></div>`;
+}
+
+function addMsg(role, text, pd=null){
+  const w=document.getElementById('welcome'); if(w) w.remove();
+  const area=document.getElementById('chatArea');
+  const wrap=document.createElement('div'); wrap.className=`msg ${role}`;
+  const av=document.createElement('div'); av.className=`av ${role}`;
+  av.textContent=role==='ai'?'✦':'👤';
+  const bub=document.createElement('div'); bub.className=`bub ${role}`;
+  bub.innerHTML=`<div>${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`;
+  if(pd&&role==='ai') bub.appendChild(buildCard(pd));
+  if(role==='ai'){wrap.append(av,bub);}else{wrap.append(bub,av);}
+  area.appendChild(wrap); area.scrollTop=area.scrollHeight;
+}
+
+function showTyping(){
+  const w=document.getElementById('welcome'); if(w) w.remove();
+  const area=document.getElementById('chatArea');
+  const wrap=document.createElement('div'); wrap.className='msg ai'; wrap.id='typing';
+  const av=document.createElement('div'); av.className='av ai'; av.textContent='✦';
+  const bub=document.createElement('div'); bub.className='bub ai';
+  bub.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  wrap.append(av,bub); area.appendChild(wrap); area.scrollTop=area.scrollHeight;
+}
+function hideTyping(){ const t=document.getElementById('typing'); if(t) t.remove(); }
+
+function buildCard(pd){
+  const c=document.createElement('div'); c.className='pcard';
+  c.innerHTML=`
+    <div class="pcard-hdr"><div class="insta-icon" style="width:18px;height:18px;font-size:9px;border-radius:5px">📸</div>Instagram Preview</div>
+    <div class="pcard-img" id="img_${pd.id}"><div class="iloading"><div class="spin"></div>Generating image…</div></div>
+    <div class="pcap">${pd.caption}</div>
+    <div class="pcard-btns">
+      <button class="pbtn pbtn-tweak" onclick="tweak()">🔄 Tweak</button>
+      <button class="pbtn pbtn-approve" id="abtn_${pd.id}" onclick="approve('${pd.id}')" disabled>✅ Approve & Post</button>
+    </div>`;
+  return c;
+}
+function tweak(){ const i=document.getElementById('msgInput'); i.value='Please tweak this — '; i.focus(); }
+
+// ── Send ──────────────────────────────────────────────────────────────────
+async function send(){
+  const inp=document.getElementById('msgInput'), text=inp.value.trim();
+  if(!text||busy) return;
+  if(!cfg.groq){showToast('⚠️ Enter Groq API Key and Save first!','error');return;}
+  if(!cfg.openai){showToast('⚠️ Enter OpenAI API Key and Save first!','error');return;}
+  inp.value=''; resize(inp); busy=true; document.getElementById('sendBtn').disabled=true;
+  addMsg('user',text); chatHistory.push({role:'user',content:text}); showTyping();
+  try {
+    const reply=await callGroq(); hideTyping();
+    const p=parseReply(reply);
+    if(p.hasPost){
+      const pid=Date.now().toString();
+      postData={id:pid,caption:p.caption,imageUrl:null};
+      addMsg('ai',p.message,postData);
+      if(p.type === "video"){
+  genVideo(p.visualPrompt,pid);
+}else{
+  genImage(p.visualPrompt,pid);
+}
+    } else addMsg('ai',reply);
+    chatHistory.push({role:'assistant',content:reply});
+  } catch(e){ hideTyping(); addMsg('ai','❌ Error: '+e.message); }
+  busy=false; document.getElementById('sendBtn').disabled=false;
+}
+
+// ── Groq ──────────────────────────────────────────────────────────────────
+async function callGroq(){
+  const sys=`You are PostCraft AI, an expert social media content creator.
+
+When the user describes a post idea respond EXACTLY in this structured format:
+
+---POST---
+MESSAGE: [Short friendly note to user]
+
+CAPTION: [Full social media caption with emojis and hashtags]
+
+POST_TYPE: [image OR video]
+
+VISUAL_PROMPT: [Detailed visual prompt describing the scene]
+
+---END---
+
+Rules:
+
+If the idea suits a normal post → POST_TYPE: image  
+If the idea suits a reel or dynamic scene → POST_TYPE: video
+
+VISUAL_PROMPT must describe:
+scene, lighting, colors, mood, composition.
+
+Examples:
+
+---POST---
+MESSAGE: Here's a fresh product showcase!
+CAPTION: Freshly brewed happiness ☕✨ #CoffeeLovers
+POST_TYPE: image
+VISUAL_PROMPT: photorealistic coffee cup on wooden table, warm lighting, cozy cafe atmosphere
+---END---
+
+---POST---
+MESSAGE: This would work great as a reel!
+CAPTION: Watch the magic happen 🍹✨ #Mixology
+POST_TYPE: video
+VISUAL_PROMPT: cinematic slow motion pouring juice into glass with splashes, vibrant lighting
+---END---
+
+For normal chat respond normally without the ---POST--- block.
+`;
+  const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':`Bearer ${cfg.groq}`},
+    body:JSON.stringify({model:'llama-3.3-70b-versatile',messages:[{role:'system',content:sys},...chatHistory],temperature:0.9,max_tokens:1200})
+  });
+  if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'Groq error');}
+  return (await r.json()).choices[0].message.content;
+}
+
+function parseReply(txt){
+
+  const m = txt.match(/---POST---([\s\S]*?)---END---/);
+
+  if(!m) return {hasPost:false};
+
+  const block = m[1];
+
+  const message =
+    (block.match(/MESSAGE:\s*([\s\S]*?)(?=CAPTION:)/)||[])[1]?.trim()
+    || "Here's your post!";
+
+  const caption =
+    (block.match(/CAPTION:\s*([\s\S]*?)(?=POST_TYPE:)/)||[])[1]?.trim()
+    || "";
+
+  const type =
+    (block.match(/POST_TYPE:\s*(image|video)/)||[])[1]?.trim()
+    || "image";
+
+  const visualPrompt =
+    (block.match(/VISUAL_PROMPT:\s*([\s\S]*)/)||[])[1]?.trim()
+    || "Beautiful social media visual";
+
+  return {
+    hasPost:true,
+    message:message,
+    caption:caption,
+    visualPrompt:visualPrompt,
+    type:type
+  };
+
+}
+
+// ── OpenAI Image Generation ───────────────────────────────────────────────
+async function genImage(prompt, pid) {
+  // Test mode: skip generation, use sample image
+  if (testMode) {
+    const w = document.getElementById(`img_${pid}`);
+    if (w) w.innerHTML = `<img src="${TEST_IMAGE_URL}" style="width:100%;height:100%;object-fit:cover">`;
+    if (postData && postData.id === pid) { postData.imageUrl = TEST_IMAGE_URL; postData.type = "image"; }
+    const btn = document.getElementById(`abtn_${pid}`);
+    if (btn) btn.disabled = false;
+    showToast("🧪 Test image loaded", "success");
+    return;
+  }
+
+  if (!cfg.openai) {
+    const w = document.getElementById(`img_${pid}`);
+    if (w) w.innerHTML = `<div class="iloading" style="color:var(--accent2)">⚠️ Add OpenAI API Key to generate images</div>`;
+    return;
+  }
+
+  const w = document.getElementById(`img_${pid}`);
+
+  // Show quality indicator while generating
+  const qualityLabel = { low: '⚡ Low', medium: '✦ Medium', high: '💎 High' }[imgQuality];
+  if (w) w.innerHTML = `<div class="iloading"><div class="spin"></div><div>Generating image…<br><span style="font-size:10px;color:var(--accent)">${qualityLabel} quality · gpt-image-1</span></div></div>`;
+
+  try {
+    const r = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${cfg.openai}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'gpt-image-1',
+        prompt: `${prompt}, ${imgStyle}, Instagram post, square format, social media ready`,
+        quality: imgQuality,   // "low", "medium", or "high"
+        size: '1024x1024',
+        n: 1
+      })
+    });
+
+    if (!r.ok) {
+      const e = await r.json();
+      throw new Error(e.error?.message || 'OpenAI API error');
+    }
+
+    const d = await r.json();
+
+    // gpt-image-1 returns base64 by default
+    const imageData = d.data?.[0]?.b64_json;
+    const imageUrl  = d.data?.[0]?.url;
+
+    if (!imageData && !imageUrl) throw new Error('No image returned from OpenAI');
+
+    // Use base64 if URL not provided
+    const src = imageUrl || `data:image/png;base64,${imageData}`;
+
+    if (w) w.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover">`;
+
+    if (postData && postData.id === pid) {
+      postData.imageUrl = src;
+      postData.type = "image";
+    }
+
+    const btn = document.getElementById(`abtn_${pid}`);
+    if (btn) btn.disabled = false;
+    showToast(`✅ Image generated (${qualityLabel})`, 'success');
+
+  } catch (e) {
+    if (w) w.innerHTML = `<div class="iloading" style="color:var(--accent2)">❌ ${e.message}</div>`;
+    showToast('Image failed: ' + e.message, 'error');
+  }
+}
+
+// ── Kling Video Generation ────────────────────────────────────────────────
+async function genVideo(prompt, pid) {
+  // Test mode
+  if (testMode) {
+    const w = document.getElementById(`img_${pid}`);
+    if (w) w.innerHTML = `<video controls autoplay loop muted style="width:100%;height:100%;object-fit:cover"><source src="${TEST_VIDEO_URL}" type="video/mp4"></video>`;
+    if (postData && postData.id === pid) { postData.videoUrl = TEST_VIDEO_URL; postData.type = "video"; }
+    const btn = document.getElementById(`abtn_${pid}`);
+    if (btn) btn.disabled = false;
+    showToast("🧪 Test video loaded", "success");
+    return;
+  }
+
+  if (!cfg.fal) {
+    showToast("⚠️ Add fal.ai API Key for video generation", "error");
+    return;
+  }
+
+  const model = VIDEO_MODELS[videoQuality];
+  const w = document.getElementById(`img_${pid}`);
+  const startTime = Date.now();
+  let timerInterval = null;
+
+  // Calculate estimated cost based on duration
+  const baseCost = { standard: 20.7, quality: 32.2, pro: 43.7 };
+  const costEstimate = ((baseCost[videoQuality] / 5) * parseInt(videoDuration)).toFixed(1);
+
+  function updateTimer(statusLabel) {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const m = Math.floor(elapsed / 60), s = elapsed % 60;
+    const timeStr = `${m}:${s.toString().padStart(2, '0')}`;
+    if (w) w.innerHTML = `
+      <div class="iloading">
+        <div class="spin"></div>
+        <div style="text-align:center">
+          <div>${statusLabel}</div>
+          <div style="font-size:10px;margin-top:4px;color:var(--accent)">⏱ ${timeStr} — ${model.hint}</div>
+          <div style="font-size:10px;margin-top:2px;color:var(--text-muted)">${videoDuration}s · ${videoRatio} · ~₹${costEstimate}</div>
+        </div>
+      </div>`;
+  }
+
+  updateTimer(`Submitting to ${model.label}…`);
+  timerInterval = setInterval(() => updateTimer("Generating reel…"), 1000);
+
+  try {
+    // Step 1: Submit to fal queue
+    const submitRes = await fetch(`https://queue.fal.run/${model.id}`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Key ${cfg.fal}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt: `${prompt}, social media video, dynamic motion, cinematic`,
+        duration: videoDuration,
+        aspect_ratio: videoRatio
+      })
+    });
+
+    if (!submitRes.ok) {
+      const e = await submitRes.json();
+      throw new Error(e.detail || e.message || "fal.ai submit failed");
+    }
+
+    const { request_id } = await submitRes.json();
+
+    // Step 2: Poll every 5s, up to 10 minutes
+    let videoUrl = null;
+    const maxAttempts = 120;
+
+    for (let i = 0; i < maxAttempts; i++) {
+      await new Promise(r => setTimeout(r, 5000));
+
+      const statusRes = await fetch(
+        `https://queue.fal.run/${model.id}/requests/${request_id}/status`,
+        { headers: { "Authorization": `Key ${cfg.fal}` } }
+      );
+      const status = await statusRes.json();
+
+      const label = status.status === "IN_QUEUE"
+        ? `In queue (position ${status.queue_position ?? '…'})`
+        : status.status === "IN_PROGRESS"
+          ? "Generating reel…"
+          : status.status ?? "Working…";
+
+      updateTimer(label);
+
+      if (status.status === "COMPLETED") {
+        const resultRes = await fetch(
+          `https://queue.fal.run/${model.id}/requests/${request_id}`,
+          { headers: { "Authorization": `Key ${cfg.fal}` } }
+        );
+        const result = await resultRes.json();
+        videoUrl = result.video?.url;
+        break;
+      }
+
+      if (status.status === "FAILED") {
+        throw new Error(`${model.label} video generation failed`);
+      }
+    }
+
+    clearInterval(timerInterval);
+
+    if (!videoUrl) throw new Error("Timed out — fal.ai may be under load, please try again");
+
+    // Step 3: Show preview
+    if (w) {
+      w.innerHTML = `
+        <video controls autoplay loop muted style="width:100%;height:100%;object-fit:cover">
+          <source src="${videoUrl}" type="video/mp4">
+        </video>`;
+    }
+
+    if (postData && postData.id === pid) {
+      postData.videoUrl = videoUrl;
+      postData.type = "video";
+    }
+
+    const btn = document.getElementById(`abtn_${pid}`);
+    if (btn) btn.disabled = false;
+    showToast(`🎬 Reel ready! (${model.label} · ${videoDuration}s · ${videoRatio} · ~₹${costEstimate})`, "success");
+
+  } catch (e) {
+    clearInterval(timerInterval);
+    const w2 = document.getElementById(`img_${pid}`);
+    if (w2) w2.innerHTML = `<div class="iloading" style="color:var(--accent2)">❌ ${e.message}</div>`;
+    showToast("Video failed: " + e.message, "error");
+    console.error(e);
+  }
+}
+
+// ── Approve & Post ────────────────────────────────────────────────────────
+function approve(pid){
+  if(!postData || (!postData.imageUrl && !postData.videoUrl)){showToast('❌ Image not ready yet','error');return;}
+  if(schedOn){
+    const v=document.getElementById('schedTime').value;
+    const diff=new Date(v)-Date.now();
+    if(diff<=0){showToast('⚠️ Pick a future time!','error');return;}
+    document.getElementById('c-icon').textContent='📅';
+    document.getElementById('c-title').textContent='Schedule this post?';
+    document.getElementById('c-desc').textContent=`Will post on ${new Date(v).toLocaleString()}`;
+    document.getElementById('c-btn').textContent='📅 Schedule';
+  } else {
+    document.getElementById('c-icon').textContent='📸';
+    document.getElementById('c-title').textContent='Post to Instagram?';
+    document.getElementById('c-desc').textContent='This will publish your AI-generated post now.';
+    document.getElementById('c-btn').textContent='🚀 Post Now';
+  }
+  document.getElementById('ov-confirm').classList.add('show');
+}
+
+async function doPost(){
+  closeOv('ov-confirm');
+
+  if(!postData || (!postData.imageUrl && !postData.videoUrl)){
+    showToast('❌ Media not ready yet','error');
+    return;
+  }
+
+  const platforms = Array.from(
+    document.querySelectorAll('input[type="checkbox"]:checked')
+  ).map(el => el.value);
+
+  if(platforms.length === 0){
+    showToast('⚠️ Select at least one platform','error');
+    return;
+  }
+
+  const mediaUrl  = postData.videoUrl || postData.imageUrl;
+  const mediaType = postData.type || 'image'; // FIX: send mediaType explicitly
+
+  if(schedOn){
+    const v = document.getElementById('schedTime').value;
+    const runAt = new Date(v).getTime();
+
+    if(runAt <= Date.now()){
+      showToast('⚠️ Pick a future time!','error');
+      return;
+    }
+
+    // FIX: check server response — don't assume success
+    try {
+      const res = await fetch("http://localhost:5000/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          runAt,
+          data: {
+            platforms,
+            mediaUrl,          // FIX: use mediaUrl key consistently
+            mediaType,         // FIX: pass type so server detects video correctly
+            captions: {
+              instagram: postData.caption,
+              linkedin: postData.caption,
+              twitter: postData.caption
+            }
+          }
+        })
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        throw new Error(result.error || 'Server error');
+      }
+
+      showToast('📅 Scheduled! Safe to close the browser.','success');
+      addMsg('ai',`📅 Scheduled for **${new Date(runAt).toLocaleString()}**\n\nThe server will post it automatically — you can close the browser.`);
+
+    } catch(e) {
+      showToast('❌ Schedule failed: ' + e.message, 'error');
+    }
+
+  } else {
+    await publishNow(mediaUrl, postData.caption, mediaType);
+  }
+}
+
+async function publishNow(mediaUrl, caption, mediaType = 'image') {
+  showToast('📤 Sending to server…','');
+
+  try {
+    const platforms = Array.from(
+      document.querySelectorAll('input[type="checkbox"]:checked')
+    ).map(el => el.value);
+
+    const captions = {
+      instagram: caption,
+      linkedin: caption,
+      twitter: caption
+    };
+
+    // FIX: actually read and check the server response
+    const res = await fetch("http://localhost:5000/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        platforms,
+        mediaUrl,      // FIX: consistent key
+        mediaType,     // FIX: pass type for reliable video detection
+        captions
+      })
+    });
+
+    const result = await res.json();
+
+    if (!res.ok) {
+      // Show the actual error from Instagram/LinkedIn/Twitter
+      const errMsg = typeof result.error === 'object'
+        ? result.error.message || JSON.stringify(result.error)
+        : result.error || 'Unknown server error';
+      throw new Error(errMsg);
+    }
+
+    showToast('🎉 Posted successfully!','success');
+    addMsg('ai','🎉 **Your post is live!**');
+
+  } catch (e) {
+    showToast('❌ '+e.message,'error');
+    addMsg('ai','❌ **Post failed:** ' + e.message);
+  }
+}
+
+async function mkContainer(imgUrl,caption){
+  const r=await fetch(`https://graph.facebook.com/v19.0/${cfg.accountId}/media`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({image_url:imgUrl,caption,access_token:cfg.token})
+  });
+  const d=await r.json(); if(d.error) throw new Error(d.error.message); return d.id;
+}
+async function publish(cid){
+  const r=await fetch(`https://graph.facebook.com/v19.0/${cfg.accountId}/media_publish`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({creation_id:cid,access_token:cfg.token})
+  });
+  const d=await r.json(); if(d.error) throw new Error(d.error.message); return d.id;
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),4000);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+window.onload = () => {
+
+  const saved = localStorage.getItem("postcraft_config");
+
+  if (saved) {
+
+    const data = JSON.parse(saved);
+
+    cfg.groq      = data.groq      || "";
+    cfg.openai    = data.openai    || "";
+    cfg.fal       = data.fal       || "";
+    cfg.token     = data.token     || "";
+    cfg.accountId = data.accountId || "";
+
+    document.getElementById("k-groq").value    = cfg.groq;
+    document.getElementById("k-openai").value  = cfg.openai;
+    document.getElementById("k-fal").value     = cfg.fal;
+    document.getElementById("k-token").value   = cfg.token;
+    document.getElementById("k-account").value = cfg.accountId;
+
+  }
+
+  const d = new Date(Date.now() + 3600000);
+  d.setSeconds(0);
+  document.getElementById('schedTime').value = d.toISOString().slice(0,16);
+
+};
+</script>
+</body>
+</html>
